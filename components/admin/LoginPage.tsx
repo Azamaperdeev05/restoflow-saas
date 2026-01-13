@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Button } from '../ui/Button';
-import { ChefHat, Mail, Lock, Chrome } from 'lucide-react';
+import { Mail, Lock } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -51,22 +51,22 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 to-amber-50 p-4">
-      <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-orange-100">
+      <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-xl w-full max-w-md border border-orange-100">
         {/* Header */}
-        <div className="text-center mb-8">
-          <div className="flex justify-center mb-6">
+        <div className="text-center mb-6 sm:mb-8">
+          <div className="flex justify-center mb-4 sm:mb-6">
             <img 
               src="/logo.png" 
               alt="RestoFlow Logo" 
-              className="h-16 w-auto object-contain"
+              className="h-14 sm:h-16 w-auto object-contain"
             />
           </div>
-          <p className="text-gray-500 mt-2">Мейрамхана басқару жүйесі</p>
+          <p className="text-gray-500 text-sm sm:text-base">Мейрамхана басқару жүйесі</p>
         </div>
 
         {/* Main Message */}
         <div className="text-center mb-6">
-          <p className="text-gray-600">
+          <p className="text-gray-600 text-sm sm:text-base">
             Жүйеге кіру үшін Google аккаунт арқылы авторизациядан өтіңіз
           </p>
         </div>
@@ -77,18 +77,18 @@ export const LoginPage: React.FC = () => {
           </div>
         )}
 
-        {/* Google Login Button */}
-        <Button 
+        {/* Google Login Button - Fixed with proper flex and gap */}
+        <button 
           type="button" 
-          className="w-full h-14 text-base mb-4 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 shadow-sm"
+          className="w-full h-12 sm:h-14 flex items-center justify-center gap-3 px-4 text-sm sm:text-base font-medium bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-xl shadow-sm transition-colors disabled:opacity-50"
           onClick={handleGoogleLogin}
           disabled={googleLoading}
         >
           {googleLoading ? (
-            'Жүктелуде...'
+            <span className="text-gray-500">Жүктелуде...</span>
           ) : (
             <>
-              <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -106,10 +106,10 @@ export const LoginPage: React.FC = () => {
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                 />
               </svg>
-              Google арқылы кіру
+              <span>Google арқылы кіру</span>
             </>
           )}
-        </Button>
+        </button>
 
         {/* Divider */}
         <div className="relative my-6">
@@ -125,7 +125,7 @@ export const LoginPage: React.FC = () => {
         {!showEmailForm ? (
           <button
             onClick={() => setShowEmailForm(true)}
-            className="w-full py-3 text-gray-500 text-sm hover:text-gray-700 transition-colors"
+            className="w-full py-3 text-gray-500 text-sm hover:text-gray-700 transition-colors min-h-[44px]"
           >
             Email арқылы кіру
           </button>
@@ -139,7 +139,7 @@ export const LoginPage: React.FC = () => {
                 placeholder="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-base"
               />
             </div>
             
@@ -151,7 +151,7 @@ export const LoginPage: React.FC = () => {
                 placeholder="Құпия сөз"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-base"
               />
             </div>
 
@@ -162,17 +162,21 @@ export const LoginPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowEmailForm(false)}
-              className="w-full py-2 text-gray-400 text-sm hover:text-gray-600 transition-colors"
+              className="w-full py-2 text-gray-400 text-sm hover:text-gray-600 transition-colors min-h-[44px]"
             >
               Артқа
             </button>
           </form>
         )}
 
-        {/* Footer */}
-        <div className="mt-8 text-center">
+        {/* Footer with Legal Links */}
+        <div className="mt-8 text-center space-y-2">
           <p className="text-xs text-gray-400">
-            Кіру арқылы сіз <a href="#" className="underline hover:text-gray-600">қызмет көрсету ережелерін</a> қабылдайсыз
+            Кіру арқылы сіз{' '}
+            <a href="/terms" target="_blank" className="underline hover:text-gray-600">қызмет көрсету ережелерін</a>
+            {' '}және{' '}
+            <a href="/privacy" target="_blank" className="underline hover:text-gray-600">құпиялық саясатын</a>
+            {' '}қабылдайсыз
           </p>
         </div>
       </div>
