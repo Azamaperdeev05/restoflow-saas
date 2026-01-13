@@ -1,15 +1,10 @@
 import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Button } from '../ui/Button';
-import { Mail, Lock } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showEmailForm, setShowEmailForm] = useState(false);
 
   // Google OAuth login
   const handleGoogleLogin = async () => {
@@ -33,23 +28,6 @@ export const LoginPage: React.FC = () => {
       setError(err.message || 'Google арқылы кіру мүмкін болмады');
       setGoogleLoading(false);
     }
-  };
-
-  // Email/password login
-  const handleEmailLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error) {
-      setError(error.message);
-    }
-    setLoading(false);
   };
 
   return (
@@ -113,64 +91,6 @@ export const LoginPage: React.FC = () => {
             </>
           )}
         </button>
-
-        {/* Divider */}
-        <div className="relative my-6">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-200"></div>
-          </div>
-          <div className="relative flex justify-center text-sm">
-            <span className="px-2 bg-white text-gray-400">немесе</span>
-          </div>
-        </div>
-
-        {/* Email Login Toggle */}
-        {!showEmailForm ? (
-          <button
-            onClick={() => setShowEmailForm(true)}
-            className="w-full py-3 text-gray-500 text-sm hover:text-gray-700 transition-colors min-h-[44px]"
-          >
-            Email арқылы кіру
-          </button>
-        ) : (
-          <form onSubmit={handleEmailLogin} className="space-y-4">
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-              <input
-                type="email"
-                required
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-base"
-              />
-            </div>
-            
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-              <input
-                type="password"
-                required
-                placeholder="Құпия сөз"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-base"
-              />
-            </div>
-
-            <Button type="submit" className="w-full h-12 text-base" disabled={loading}>
-              {loading ? 'Кіру...' : 'Кіру'}
-            </Button>
-
-            <button
-              type="button"
-              onClick={() => setShowEmailForm(false)}
-              className="w-full py-2 text-gray-400 text-sm hover:text-gray-600 transition-colors min-h-[44px]"
-            >
-              Артқа
-            </button>
-          </form>
-        )}
 
         {/* Footer with Legal Links */}
         <div className="mt-8 text-center space-y-2">
