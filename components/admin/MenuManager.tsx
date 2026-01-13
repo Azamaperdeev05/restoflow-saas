@@ -1,0 +1,334 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { MenuItem } from '../../types';
+import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
+import { Badge } from '../ui/Badge';
+import { Modal } from '../ui/Modal';
+import { Textarea } from '../ui/Textarea';
+import { Edit2, Trash2, Plus, Search, Image as ImageIcon, Upload, X } from 'lucide-react';
+import { useMenu } from '../../hooks/useMenu';
+import { uploadProductImage } from '../../lib/storage';
+import { useAuth } from '../../contexts/AuthContext';
+import { supabase } from '../../lib/supabase';
+
+export const MenuManager: React.FC = () => {
+  const { items, categories, loading, addItem, updateItem, deleteItem, refresh } = useMenu();
+  const { user } = useAuth();
+  const [search, setSearch] = useState('');
+  const [filterCategory, setFilterCategory] = useState('all');
+  const [restaurantId, setRestaurantId] = useState<string | null>(null);
+
+  // Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Form State
+  const [formData, setFormData] = useState<Partial<MenuItem>>({
+    name: '',
+    description: '',
+    price: 0,
+    categoryId: '',
+    image: '',
+    isAvailable: true
+  });
+
+  useEffect(() => {
+    refresh();
+    // Fetch restaurant ID for image uploads
+    if (user) {
+      supabase.from('restaurants').select('id').eq('owner_id', user.id).single()
+        .then(({ data }) => { if (data) setRestaurantId(data.id); });
+    }
+  }, [user]);
+
+  const handleOpenModal = (item?: MenuItem) => {
+    if (item) {
+      setEditingItem(item);
+      setFormData(item);
+    } else {
+      setEditingItem(null);
+      setFormData({
+        name: '',
+        description: '',
+        price: 0,
+        categoryId: categories[0]?.id || '',
+        image: '',
+        isAvailable: true
+      });
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !restaurantId) return;
+
+    setIsUploading(true);
+    try {
+      const imageUrl = await uploadProductImage(file, restaurantId);
+      setFormData({ ...formData, image: imageUrl });
+    } catch (err) {
+      console.error(err);
+      alert('Суретті жүктеу сәтсіз аяқталды.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!formData.name || !formData.price || !formData.categoryId) return;
+
+    try {
+      if (editingItem) {
+        await updateItem(editingItem.id, formData);
+      } else {
+        await addItem(formData as Omit<MenuItem, 'id'>);
+      }
+      setIsModalOpen(false);
+    } catch (e) {
+      console.error(e);
+      alert('Қате! Сақталмады.');
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (confirm('Бұл тағамды өшіргіңіз келе ме?')) {
+      try {
+        await deleteItem(id);
+      } catch (e) {
+        console.error(e);
+        alert('Қате! Өшірілмеді.');
+      }
+    }
+  };
+
+  const toggleAvailability = async (item: MenuItem) => {
+    try {
+      await updateItem(item.id, { isAvailable: !item.isAvailable });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const filteredItems = items.filter(i => {
+    const matchesSearch = i.name.toLowerCase().includes(search.toLowerCase()) || 
+                          i.description.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory = filterCategory === 'all' || i.categoryId === filterCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  if (loading) return <div>Жүктелуде...</div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight text-gray-900">Мәзір</h2>
+          <p className="text-gray-500">Мәзір элементтерін, бағасын және қолжетімділігін басқарыңыз.</p>
+        </div>
+        <Button onClick={() => handleOpenModal()} className="shadow-lg shadow-primary/20">
+            <Plus size={16} className="mr-2" /> Жаңа тағам
+        </Button>
+      </div>
+
+      <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+        {/* Toolbar */}
+        <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row gap-4 bg-gray-50/50">
+            <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                <input 
+                    type="text" 
+                    placeholder="Тағамдарды іздеу..." 
+                    className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
+            </div>
+            <div className="flex gap-2">
+                <select 
+                  className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  value={filterCategory}
+                  onChange={(e) => setFilterCategory(e.target.value)}
+                >
+                    <option value="all">Барлық санаттар</option>
+                    {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+            </div>
+        </div>
+
+        {/* List Header */}
+        <div className="hidden md:grid grid-cols-12 gap-4 p-4 bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <div className="col-span-5">Тағам</div>
+            <div className="col-span-2">Санат</div>
+            <div className="col-span-2">Бағасы</div>
+            <div className="col-span-2">Күйі</div>
+            <div className="col-span-1 text-right">Әрекеттер</div>
+        </div>
+
+        {/* List Items */}
+        <div className="divide-y divide-gray-100">
+            {filteredItems.map(item => (
+                <div key={item.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 items-center hover:bg-gray-50 transition-colors group">
+                    {/* Product Info */}
+                    <div className="col-span-1 md:col-span-5 flex items-center gap-4">
+                        <div className="w-12 h-12 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0 border border-gray-200 relative">
+                            {item.image ? (
+                                <img src={item.image} alt="" className="w-full h-full object-cover" />
+                            ) : (
+                                <ImageIcon className="w-6 h-6 m-auto text-gray-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+                            )}
+                        </div>
+                        <div>
+                            <h4 className="font-medium text-gray-900">{item.name}</h4>
+                            <p className="text-xs text-gray-500 truncate max-w-[200px]">{item.description}</p>
+                        </div>
+                    </div>
+
+                    {/* Category */}
+                    <div className="col-span-1 md:col-span-2 flex items-center">
+                        <span className="md:hidden text-xs font-semibold text-gray-500 mr-2">Санат:</span>
+                        <Badge variant="outline" className="text-gray-600 bg-gray-100 border-gray-200">
+                            {categories.find(c => c.id === item.categoryId)?.name || 'Белгісіз'}
+                        </Badge>
+                    </div>
+
+                    {/* Price */}
+                    <div className="col-span-1 md:col-span-2 flex items-center">
+                        <span className="md:hidden text-xs font-semibold text-gray-500 mr-2">Бағасы:</span>
+                        <span className="text-sm font-medium text-gray-900">{item.price.toLocaleString('ru-RU')} ₸</span>
+                    </div>
+
+                    {/* Status */}
+                    <div className="col-span-1 md:col-span-2 flex items-center">
+                        <span className="md:hidden text-xs font-semibold text-gray-500 mr-2">Күйі:</span>
+                        <button onClick={() => toggleAvailability(item)} className="focus:outline-none">
+                            <Badge variant={item.isAvailable ? 'success' : 'secondary'} className={item.isAvailable ? "bg-green-100 text-green-700 hover:bg-green-200" : ""}>
+                                {item.isAvailable ? 'Бар' : 'Жоқ'}
+                            </Badge>
+                        </button>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="col-span-1 md:col-span-1 flex justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-gray-500 hover:text-primary hover:bg-orange-50" onClick={() => handleOpenModal(item)}>
+                            <Edit2 size={16} />
+                        </Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-gray-400 hover:text-red-600 hover:bg-red-50" onClick={() => handleDelete(item.id)}>
+                            <Trash2 size={16} />
+                        </Button>
+                    </div>
+                </div>
+            ))}
+            
+            {filteredItems.length === 0 && (
+                <div className="p-12 text-center text-gray-400">
+                    <p>Ешқандай тағам табылмады.</p>
+                </div>
+            )}
+        </div>
+      </div>
+
+      {/* Edit/Create Modal */}
+      <Modal 
+        isOpen={isModalOpen} 
+        onClose={() => setIsModalOpen(false)} 
+        title={editingItem ? 'Тағамды өзгерту' : 'Жаңа тағам'}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setIsModalOpen(false)}>Болдырмау</Button>
+            <Button onClick={handleSave} disabled={isUploading}>{editingItem ? 'Сақтау' : 'Қосу'}</Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <Input 
+              label="Тағам атауы" 
+              placeholder="Мысалы: Чизбургер"
+              value={formData.name}
+              onChange={(e) => setFormData({...formData, name: e.target.value})}
+            />
+             <Input 
+              label="Бағасы (₸)" 
+              type="number"
+              placeholder="0"
+              value={formData.price}
+              onChange={(e) => setFormData({...formData, price: Number(e.target.value)})}
+            />
+          </div>
+          
+          <div className="space-y-1">
+            <label className="block text-sm font-medium text-gray-700">Санат</label>
+            <select 
+              className="w-full h-10 rounded-md border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              value={formData.categoryId}
+              onChange={(e) => setFormData({...formData, categoryId: e.target.value})}
+            >
+              <option value="" disabled>Санатты таңдаңыз</option>
+              {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+
+          <Textarea 
+            label="Сипаттамасы" 
+            placeholder="Тағам құрамы..."
+            value={formData.description}
+            onChange={(e) => setFormData({...formData, description: e.target.value})}
+          />
+
+          {/* Image Upload Section */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">Сурет</label>
+            <div className="flex gap-2">
+              <Input 
+                placeholder="https://... немесе файл жүктеңіз"
+                value={formData.image}
+                onChange={(e) => setFormData({...formData, image: e.target.value})}
+                className="flex-1"
+              />
+              <input
+                type="file"
+                accept="image/*"
+                ref={fileInputRef}
+                className="hidden"
+                onChange={handleImageUpload}
+              />
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+              >
+                {isUploading ? '...' : <Upload size={16} />}
+              </Button>
+            </div>
+            {formData.image && (
+              <div className="relative h-32 w-full rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
+                <img src={formData.image} alt="Preview" className="w-full h-full object-cover" />
+                <button 
+                  onClick={() => setFormData({...formData, image: ''})}
+                  className="absolute top-2 right-2 p-1 bg-white/80 rounded-full hover:bg-white"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center space-x-2 pt-2">
+            <input 
+              type="checkbox" 
+              id="isAvailable"
+              className="rounded border-gray-300 text-primary focus:ring-primary"
+              checked={formData.isAvailable}
+              onChange={(e) => setFormData({...formData, isAvailable: e.target.checked})}
+            />
+            <label htmlFor="isAvailable" className="text-sm font-medium text-gray-700">Тапсырыс беруге қолжетімді</label>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
