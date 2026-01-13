@@ -54,10 +54,13 @@ export const LoginPage: React.FC = () => {
       <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-orange-100">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="w-20 h-20 bg-gradient-to-br from-primary to-orange-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-orange-200">
-            <ChefHat className="text-white" size={40} />
+          <div className="flex justify-center mb-6">
+            <img 
+              src="/logo.png" 
+              alt="RestoFlow Logo" 
+              className="h-16 w-auto object-contain"
+            />
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">RestoFlow</h1>
           <p className="text-gray-500 mt-2">Мейрамхана басқару жүйесі</p>
         </div>
 

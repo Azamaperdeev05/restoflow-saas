@@ -27,7 +27,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
     <div className="min-h-screen bg-gray-100 flex">
       {/* Mobile Header */}
       <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b flex items-center justify-between px-4 z-50">
-        <h1 className="text-xl font-bold text-primary">RestoFlow</h1>
+        <img 
+          src="/logo.png" 
+          alt="RestoFlow" 
+          className="h-8 w-auto object-contain"
+        />
         <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2">
           {isMobileMenuOpen ? <X /> : <MenuIcon />}
         </button>
@@ -40,7 +44,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
       `}>
         <div className="h-full flex flex-col">
           <div className="h-16 flex items-center px-6 border-b border-border">
-            <h1 className="text-xl font-bold tracking-tight text-primary">RestoFlow</h1>
+            <img 
+              src="/logo.png" 
+              alt="RestoFlow" 
+              className="h-8 w-auto object-contain"
+            />
           </div>
 
           <nav className="flex-1 px-4 py-6 space-y-1">

@@ -181,7 +181,11 @@ export default function App() {
       <div className="h-screen w-full flex items-center justify-center bg-gray-50">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-          <h1 className="text-xl font-bold text-gray-800 tracking-wider">RESTOFLOW</h1>
+          <img 
+            src="/logo.png" 
+            alt="RestoFlow" 
+            className="h-8 w-auto object-contain opacity-80"
+          />
         </div>
       </div>
     );
