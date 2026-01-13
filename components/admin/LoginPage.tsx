@@ -173,9 +173,9 @@ export const LoginPage: React.FC = () => {
         <div className="mt-8 text-center space-y-2">
           <p className="text-xs text-gray-400">
             Кіру арқылы сіз{' '}
-            <a href="/terms" target="_blank" className="underline hover:text-gray-600">қызмет көрсету ережелерін</a>
+            <a href="/terms.html" target="_blank" className="underline hover:text-gray-600">қызмет көрсету ережелерін</a>
             {' '}және{' '}
-            <a href="/privacy" target="_blank" className="underline hover:text-gray-600">құпиялық саясатын</a>
+            <a href="/privacy.html" target="_blank" className="underline hover:text-gray-600">құпиялық саясатын</a>
             {' '}қабылдайсыз
           </p>
         </div>
