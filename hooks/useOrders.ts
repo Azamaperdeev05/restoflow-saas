@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { Order, OrderItem, OrderStatus, CartItem } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import { logger } from '../lib/logger';
 
 export function useOrders(isAdmin: boolean = false, slug?: string) {
   const { user } = useAuth();
@@ -199,22 +200,40 @@ export function useOrders(isAdmin: boolean = false, slug?: string) {
         throw new Error(itemsError.message || "Тапсырыс элементтерін қосу сәтсіз.");
       }
       
+      // Log success
+      logger.info('order_created', { 
+        order_id: orderData.id, 
+        total: sanitizedTotal, 
+        items_count: cart.length 
+      }, rId);
+
       return orderData;
     } catch (err: any) {
       console.error('Error creating order:', err);
+      // Log failure
+      logger.error('order_creation_failed', err, restaurantId || undefined);
       throw err;
     }
   };
 
 
   const updateStatus = async (orderId: string, status: OrderStatus) => {
-    const { error } = await supabase
-      .from('orders')
-      .update({ status })
-      .eq('id', orderId);
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ status })
+        .eq('id', orderId);
 
-    if (error) throw error;
-    // fetchOrders() will be triggered by realtime
+      if (error) throw error;
+      
+      // Log status change
+      logger.info('order_status_update', { order_id: orderId, new_status: status }, restaurantId || undefined);
+      // fetchOrders() will be triggered by realtime
+    } catch (err) {
+      console.error('Error updating status:', err);
+      logger.error('order_status_update_failed', err, restaurantId || undefined);
+      throw err;
+    }
   };
 
   return {
