@@ -1,5 +1,5 @@
 -- ==============================================================================
--- RESTOFLOW SAAS - PRODUCTION DATABASE SCHEMA (FINAL)
+-- RESTOFLOW SAAS - PRODUCTION DATABASE SCHEMA (FINAL v4)
 -- ==============================================================================
 -- 1. CLEANUP & PERMISSIONS
 -- 2. TABLES (Idempotent)
@@ -7,10 +7,11 @@
 -- 4. ROW LEVEL SECURITY (RLS)
 -- 5. OBSERVABILITY (LOGS)
 -- 6. PERFORMANCE INDEXES
+-- 7. ALERTING SYSTEM
 -- ==============================================================================
 
 -- ==============================================================================
--- 1. BASE PERMISSIONS (CRITICAL FOR ONBOARDING)
+-- 1. BASE PERMISSIONS
 -- ==============================================================================
 GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO postgres, anon, authenticated, service_role;
@@ -195,7 +196,6 @@ CREATE POLICY "order_items_select_owner" ON order_items FOR SELECT TO authentica
 -- 5. OBSERVABILITY (LOGS)
 -- ==============================================================================
 
--- 5.1 ACTIVITY LOGS TABLE
 CREATE TABLE IF NOT EXISTS activity_logs (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   restaurant_id UUID REFERENCES restaurants(id) ON DELETE SET NULL,
@@ -206,60 +206,53 @@ CREATE TABLE IF NOT EXISTS activity_logs (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Enable RLS on logs
 ALTER TABLE activity_logs ENABLE ROW LEVEL SECURITY;
 
--- 5.2 ACTIVITY LOGS POLICIES
--- Write: System, Owners, and Public (e.g. for failed orders) can write logs
-CREATE POLICY "logs_insert_any" ON activity_logs
-  FOR INSERT TO anon, authenticated
-  WITH CHECK (true);
-
--- Read: Only Owners can see logs for their restaurant
-CREATE POLICY "logs_select_owner" ON activity_logs
-  FOR SELECT TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM restaurants 
-      WHERE restaurants.id = activity_logs.restaurant_id 
-      AND restaurants.owner_id = auth.uid()
-    ) 
-    OR 
-    -- Allow viewing logs where user is the actor (even if unrelated to restaurant)
-    (auth.uid() = user_id)
-  );
+CREATE POLICY "logs_insert_any" ON activity_logs FOR INSERT TO anon, authenticated WITH CHECK (true);
+CREATE POLICY "logs_select_owner" ON activity_logs FOR SELECT TO authenticated USING (
+    EXISTS (SELECT 1 FROM restaurants WHERE restaurants.id = activity_logs.restaurant_id AND restaurants.owner_id = auth.uid()) 
+    OR (auth.uid() = user_id)
+);
 
 -- ==============================================================================
 -- 6. PERFORMANCE INDEXES
 -- ==============================================================================
--- Indexes are critical for RLS performance because every SELECT does a join check.
 
--- Restaurants: Slug lookups (Public Menu)
 CREATE INDEX IF NOT EXISTS idx_restaurants_slug ON restaurants(slug);
--- Restaurants: Owner lookups (Admin)
 CREATE INDEX IF NOT EXISTS idx_restaurants_owner ON restaurants(owner_id);
-
--- Categories: FK + Sort
 CREATE INDEX IF NOT EXISTS idx_categories_restaurant ON categories(restaurant_id);
 CREATE INDEX IF NOT EXISTS idx_categories_sort ON categories(restaurant_id, sort_order);
-
--- Products: FK + Category
 CREATE INDEX IF NOT EXISTS idx_products_restaurant ON products(restaurant_id);
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
-
--- Orders: FK + Status + Date (for Dashboard stats)
 CREATE INDEX IF NOT EXISTS idx_orders_restaurant ON orders(restaurant_id);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(restaurant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(restaurant_id, status);
-
--- Order Items: FK
 CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
-
--- Logs: Search by restaurant and date
 CREATE INDEX IF NOT EXISTS idx_logs_search ON activity_logs(restaurant_id, created_at DESC);
 
 -- ==============================================================================
--- 7. FINAL PERMISSIONS RE-APPLY
+-- 7. ALERTING SYSTEM
+-- ==============================================================================
+
+-- 7.1 Alert History (For De-duplication/Debounce)
+CREATE TABLE IF NOT EXISTS alert_history (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  alert_type TEXT NOT NULL, -- 'order_failed', 'order_stuck', 'error_spike'
+  reference_id UUID, -- order_id or log_id
+  metadata JSONB,
+  sent_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Manage Alert History: System only (Service Role)
+ALTER TABLE alert_history ENABLE ROW LEVEL SECURITY;
+-- No public policies needed; managed by Edge Function (Service Role)
+
+-- Indexes for fast lookups during alerting checks
+CREATE INDEX IF NOT EXISTS idx_alert_history_ref ON alert_history(alert_type, reference_id);
+CREATE INDEX IF NOT EXISTS idx_alert_history_sent ON alert_history(sent_at);
+
+-- ==============================================================================
+-- 8. FINAL PERMISSIONS
 -- ==============================================================================
 GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO postgres, anon, authenticated, service_role;
