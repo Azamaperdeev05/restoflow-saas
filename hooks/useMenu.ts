@@ -72,7 +72,7 @@ export function useMenu(slug?: string) {
         name: i.name,
         description: i.description,
         price: Number(i.price),
-        image: i.image,
+        imageUrl: i.image_url,
         categoryId: i.category_id,
         isAvailable: i.is_available,
       }));
@@ -108,7 +108,7 @@ export function useMenu(slug?: string) {
       name: item.name,
       description: item.description,
       price: item.price,
-      image: item.image,
+      image_url: item.imageUrl,
       category_id: item.categoryId,
       is_available: item.isAvailable,
     };
@@ -123,7 +123,7 @@ export function useMenu(slug?: string) {
     if (updates.name !== undefined) dbUpdates.name = updates.name;
     if (updates.description !== undefined) dbUpdates.description = updates.description;
     if (updates.price !== undefined) dbUpdates.price = updates.price;
-    if (updates.image !== undefined) dbUpdates.image = updates.image;
+    if (updates.imageUrl !== undefined) dbUpdates.image_url = updates.imageUrl;
     if (updates.categoryId !== undefined) dbUpdates.category_id = updates.categoryId;
     if (updates.isAvailable !== undefined) dbUpdates.is_available = updates.isAvailable;
 

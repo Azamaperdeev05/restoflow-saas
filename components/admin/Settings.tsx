@@ -12,7 +12,7 @@ interface RestaurantSettings {
   id: string;
   name: string;
   slug: string;
-  logo: string | null;
+  logoUrl: string | null;
   phone: string | null;
   service_fee: number;
 }
@@ -30,7 +30,7 @@ export const Settings: React.FC = () => {
     id: '',
     name: '',
     slug: '',
-    logo: null,
+    logoUrl: null,
     phone: null,
     service_fee: 10
   });
@@ -44,7 +44,7 @@ export const Settings: React.FC = () => {
       try {
         const { data, error } = await supabase
           .from('restaurants')
-          .select('id, name, slug, logo, phone, service_fee')
+          .select('id, name, slug, logo_url, phone, service_fee')
           .eq('owner_id', user.id)
           .single();
 
@@ -55,7 +55,7 @@ export const Settings: React.FC = () => {
             id: data.id,
             name: data.name || '',
             slug: data.slug || '',
-            logo: data.logo || null,
+            logoUrl: data.logo_url || null,
             phone: data.phone || null,
             service_fee: data.service_fee ?? 10
           });
@@ -78,8 +78,8 @@ export const Settings: React.FC = () => {
 
     setUploading(true);
     try {
-      const logoUrl = await uploadProductImage(file, settings.id);
-      setSettings(prev => ({ ...prev, logo: logoUrl }));
+      const imageUrl = await uploadProductImage(file, settings.id);
+      setSettings(prev => ({ ...prev, logoUrl: imageUrl }));
       toast.success('Логотип жүктелді');
     } catch (err) {
       console.error('Error uploading logo:', err);
@@ -105,7 +105,7 @@ export const Settings: React.FC = () => {
         .from('restaurants')
         .update({
           name: settings.name.trim(),
-          logo: settings.logo,
+          logo_url: settings.logoUrl,
           phone: settings.phone?.trim() || null,
           service_fee: settings.service_fee
         })
@@ -146,8 +146,8 @@ export const Settings: React.FC = () => {
           <label className="block text-sm font-medium text-gray-700">Логотип</label>
           <div className="flex items-center gap-4">
             <div className="w-20 h-20 bg-gray-100 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
-              {settings.logo ? (
-                <img src={settings.logo} alt="Logo" className="w-full h-full object-cover" />
+              {settings.logoUrl ? (
+                <img src={settings.logoUrl} alt="Logo" className="w-full h-full object-cover" />
               ) : (
                 <ImageIcon className="text-gray-400" size={32} />
               )}

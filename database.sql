@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS restaurants (
   owner_id UUID REFERENCES auth.users NOT NULL,
   name TEXT NOT NULL,
   slug TEXT UNIQUE NOT NULL DEFAULT '',
-  logo TEXT,
+  logo_url TEXT,
   phone TEXT,
   service_fee NUMERIC DEFAULT 10 CHECK (service_fee >= 0 AND service_fee <= 100),
   created_at TIMESTAMPTZ DEFAULT NOW()
@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS products (
   name TEXT NOT NULL,
   description TEXT,
   price NUMERIC NOT NULL CHECK (price >= 0),
-  image TEXT,
+  image_url TEXT,
   category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
   is_available BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMPTZ DEFAULT NOW()

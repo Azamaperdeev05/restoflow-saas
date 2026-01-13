@@ -3,7 +3,7 @@ export interface MenuItem {
   name: string;
   description: string;
   price: number;
-  image: string;
+  imageUrl: string;
   categoryId: string;
   isAvailable: boolean;
 }

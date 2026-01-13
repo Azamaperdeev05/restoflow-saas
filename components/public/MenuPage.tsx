@@ -57,8 +57,12 @@ export const MenuPage: React.FC<MenuPageProps> = ({ cart, addToCart, openCart, t
       <header className="sticky top-0 bg-white/95 backdrop-blur-sm z-20 shadow-sm border-b border-gray-100">
         <div className="px-5 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-primary to-orange-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-orange-200">
-              {logoLetter}
+            <div className="w-10 h-10 bg-gradient-to-br from-primary to-orange-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-orange-200 overflow-hidden">
+              {restaurant?.logoUrl ? (
+                <img src={restaurant.logoUrl} alt={restaurant.name} className="w-full h-full object-cover" />
+              ) : (
+                logoLetter
+              )}
             </div>
             <div>
               <h1 className="font-bold text-gray-900 leading-tight">{restaurant?.name || 'Мейрамхана'}</h1>
@@ -130,7 +134,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({ cart, addToCart, openCart, t
             <div key={item.id} className="flex gap-4 group bg-white rounded-2xl p-1 active:bg-gray-50 transition-colors">
               <div className="w-28 h-28 flex-shrink-0 rounded-xl overflow-hidden bg-gray-100 relative shadow-sm">
                 <img 
-                  src={item.image || 'https://via.placeholder.com/150'} 
+                  src={item.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=150&h=150&fit=crop'} 
                   alt={item.name} 
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                 />

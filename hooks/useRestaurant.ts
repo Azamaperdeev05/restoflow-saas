@@ -6,7 +6,7 @@ interface Restaurant {
   id: string;
   name: string;
   slug: string | null;
-  logo?: string | null;
+  logoUrl?: string | null;
   phone?: string | null;
   service_fee: number;
 }
@@ -21,7 +21,7 @@ export function useRestaurant(slug?: string) {
       setLoading(true);
       try {
         let data = null;
-        const selectFields = 'id, name, slug, logo, phone, service_fee';
+        const selectFields = 'id, name, slug, logo_url, phone, service_fee';
         
         // If slug is provided, fetch by slug (public menu)
         if (slug) {
@@ -52,12 +52,16 @@ export function useRestaurant(slug?: string) {
           data = res.data;
         }
 
-        // Ensure service_fee has a default
-        if (data && data.service_fee === null) {
-          data.service_fee = 10;
-        }
+        const restaurantData = data ? {
+          id: data.id,
+          name: data.name,
+          slug: data.slug,
+          logoUrl: data.logo_url,
+          phone: data.phone,
+          service_fee: data.service_fee ?? 10
+        } : null;
 
-        setRestaurant(data);
+        setRestaurant(restaurantData);
       } catch (err) {
         console.error('Error fetching restaurant:', err);
       } finally {

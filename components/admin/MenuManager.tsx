@@ -34,7 +34,7 @@ export const MenuManager: React.FC = () => {
     description: '',
     price: 0,
     categoryId: '',
-    image: '',
+    imageUrl: '',
     isAvailable: true
   });
 
@@ -58,7 +58,7 @@ export const MenuManager: React.FC = () => {
         description: '',
         price: 0,
         categoryId: categories[0]?.id || '',
-        image: '',
+        imageUrl: '',
         isAvailable: true
       });
     }
@@ -72,7 +72,7 @@ export const MenuManager: React.FC = () => {
     setIsUploading(true);
     try {
       const imageUrl = await uploadProductImage(file, restaurantId);
-      setFormData({ ...formData, image: imageUrl });
+      setFormData({ ...formData, imageUrl });
     } catch (err) {
       console.error(err);
       toast.error('Суретті жүктеу сәтсіз аяқталды.');
@@ -217,8 +217,8 @@ export const MenuManager: React.FC = () => {
                     {/* Product Info */}
                     <div className="col-span-1 md:col-span-5 flex items-center gap-4">
                         <div className="w-12 h-12 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0 border border-gray-200 relative">
-                            {item.image ? (
-                                <img src={item.image} alt="" className="w-full h-full object-cover" />
+                            {item.imageUrl ? (
+                                <img src={item.imageUrl} alt="" className="w-full h-full object-cover" />
                             ) : (
                                 <ImageIcon className="w-6 h-6 m-auto text-gray-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
                             )}
@@ -333,42 +333,53 @@ export const MenuManager: React.FC = () => {
           />
 
           {/* Image Upload Section */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Сурет</label>
-            <div className="flex gap-2">
-              <Input 
-                placeholder="https://... немесе файл жүктеңіз"
-                value={formData.image}
-                onChange={(e) => setFormData({...formData, image: e.target.value})}
-                className="flex-1"
-              />
-              <input
-                type="file"
-                accept="image/*"
-                ref={fileInputRef}
-                className="hidden"
-                onChange={handleImageUpload}
-              />
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading}
-              >
-                {isUploading ? '...' : <Upload size={16} />}
-              </Button>
-            </div>
-            {formData.image && (
-              <div className="relative h-32 w-full rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
-                <img src={formData.image} alt="Preview" className="w-full h-full object-cover" />
-                <button 
-                  onClick={() => setFormData({...formData, image: ''})}
-                  className="absolute top-2 right-2 p-1 bg-white/80 rounded-full hover:bg-white"
-                >
-                  <X size={14} />
-                </button>
+          <div className="space-y-1">
+            <label className="block text-sm font-medium text-gray-700">Тағам суреті</label>
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border border-gray-200">
+                {formData.imageUrl ? (
+                  <img src={formData.imageUrl} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <ImageIcon className="text-gray-400" size={24} />
+                )}
               </div>
-            )}
+              <div className="flex-1">
+                <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  className="hidden" 
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                />
+                <Button 
+                  type="button"
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading}
+                >
+                  {isUploading ? (
+                    'Жүктелуде...'
+                  ) : (
+                    <>
+                      <Upload size={14} className="mr-2" />
+                      Суретті таңдау
+                    </>
+                  )}
+                </Button>
+              </div>
+              {formData.imageUrl && (
+                <Button 
+                  type="button"
+                  variant="ghost" 
+                  size="sm" 
+                  className="text-red-500 hover:text-red-600 h-10 w-10 p-0"
+                  onClick={() => setFormData({ ...formData, imageUrl: '' })}
+                >
+                  <X size={16} />
+                </Button>
+              )}
+            </div>
           </div>
 
           <div className="flex items-center space-x-2 pt-2">
