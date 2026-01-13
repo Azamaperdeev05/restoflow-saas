@@ -235,9 +235,12 @@ CREATE POLICY "products_delete_owner" ON products
   );
 
 -- 4.4 ORDERS POLICIES (SECURE)
--- INSERT: Public can create orders
-CREATE POLICY "orders_insert_public" ON orders
-  FOR INSERT WITH CHECK (true);
+-- INSERT: Anyone (including anonymous guests) can create orders
+CREATE POLICY "orders_insert_anyone" ON orders
+  FOR INSERT 
+  TO anon, authenticated
+  WITH CHECK (true);
+
 
 -- SELECT: Only restaurant owner can read orders
 CREATE POLICY "orders_select_owner" ON orders
@@ -262,9 +265,12 @@ CREATE POLICY "orders_update_owner" ON orders
   );
 
 -- 4.5 ORDER ITEMS POLICIES
--- INSERT: Public can add items
-CREATE POLICY "order_items_insert_public" ON order_items
-  FOR INSERT WITH CHECK (true);
+-- INSERT: Anyone (including anonymous guests) can add items
+CREATE POLICY "order_items_insert_anyone" ON order_items
+  FOR INSERT 
+  TO anon, authenticated
+  WITH CHECK (true);
+
 
 -- SELECT: Only restaurant owner can read items
 CREATE POLICY "order_items_select_owner" ON order_items
