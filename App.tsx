@@ -148,17 +148,28 @@ export default function App() {
     if (cart.length === 0) return;
     
     try {
-      const total = cart.reduce((acc, item) => acc + (item.menuItem.price * item.quantity), 0);
-      
+      // Calculate total with proper number handling
+      const total = cart.reduce((acc, item) => {
+        const price = Number(item.menuItem.price) || 0;
+        const qty = Number(item.quantity) || 0;
+        return acc + (price * qty);
+      }, 0);
 
-      
+      // Validate before sending
+      if (total <= 0) {
+        toast.error('Себетте тауар жоқ немесе баға дұрыс емес.');
+        return;
+      }
+
       await createOrder(cart, tableNumber, total);
       setCart([]);
       setIsCartOpen(false);
       toast.success('Тапсырыс қабылданды! Асхана дайындауды бастады.');
-    } catch (e) {
-      console.error(e);
-      toast.error('Қате! Тапсырысты жіберу мүмкін болмады.');
+    } catch (e: any) {
+      console.error('Order submission error:', e);
+      // Show specific error message if available
+      const errorMessage = e?.message || 'Қате! Тапсырысты жіберу мүмкін болмады.';
+      toast.error(errorMessage);
     }
   };
 

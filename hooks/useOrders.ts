@@ -111,44 +111,90 @@ export function useOrders(isAdmin: boolean = false, slug?: string) {
 
   const createOrder = async (cart: CartItem[], tableNumber: string, total: number) => {
     try {
-      const rId = await fetchRestaurantId();
-      if (!rId) throw new Error("No restaurant context found");
+      // ====== VALIDATION PHASE ======
+      
+      // 1. Validate cart is not empty
+      if (!cart || cart.length === 0) {
+        throw new Error("Себет бос. Тапсырыс жіберу мүмкін емес.");
+      }
 
-      // 1. Create Order
+      // 2. Validate table number
+      const sanitizedTableNumber = tableNumber?.trim() || '1';
+      
+      // 3. Validate total is a positive number
+      const sanitizedTotal = Number(total);
+      if (isNaN(sanitizedTotal) || sanitizedTotal <= 0) {
+        throw new Error("Жарамсыз жалпы сома.");
+      }
+
+      // 4. Get restaurant ID
+      const rId = await fetchRestaurantId();
+      if (!rId) {
+        throw new Error("Мейрамхана табылмады. Бетті жаңартып көріңіз.");
+      }
+
+      // 5. Validate all cart items have valid product_id and price
+      const validatedCartItems = cart.map((item, index) => {
+        if (!item.menuItem?.id) {
+          throw new Error(`Себеттегі ${index + 1}-тауарда ID жоқ.`);
+        }
+        if (typeof item.menuItem.price !== 'number' || item.menuItem.price < 0) {
+          throw new Error(`Себеттегі ${index + 1}-тауардың бағасы жарамсыз.`);
+        }
+        if (typeof item.quantity !== 'number' || item.quantity <= 0) {
+          throw new Error(`Себеттегі ${index + 1}-тауардың саны жарамсыз.`);
+        }
+        return item;
+      });
+
+      // ====== CREATE ORDER ======
       const { data: orderData, error: orderError } = await supabase
         .from('orders')
         .insert([{ 
-            restaurant_id: rId,
-            table_number: tableNumber, 
-            total, 
-            status: 'pending' 
+          restaurant_id: rId,
+          table_number: sanitizedTableNumber, 
+          total: sanitizedTotal, 
+          status: 'pending' 
         }])
         .select()
         .single();
 
-      if (orderError) throw orderError;
+      if (orderError) {
+        console.error('Order insert error:', orderError);
+        throw new Error(orderError.message || "Тапсырыс құру сәтсіз.");
+      }
 
-      // 2. Create Order Items
-      const orderItems = cart.map(item => ({
+      if (!orderData?.id) {
+        throw new Error("Тапсырыс ID алу сәтсіз.");
+      }
+
+      // ====== CREATE ORDER ITEMS ======
+      const orderItems = validatedCartItems.map(item => ({
         order_id: orderData.id,
-        product_id: item.menuItem.id, // menuItem.id maps to product_id now
-        quantity: item.quantity,
-        price_at_time: item.menuItem.price,
-        notes: item.notes
+        product_id: item.menuItem.id,
+        quantity: Math.floor(item.quantity), // Ensure integer
+        price_at_time: Number(item.menuItem.price),
+        notes: item.notes || null
       }));
 
       const { error: itemsError } = await supabase
         .from('order_items')
         .insert(orderItems);
 
-      if (itemsError) throw itemsError;
+      if (itemsError) {
+        console.error('Order items insert error:', itemsError);
+        // Try to rollback order
+        await supabase.from('orders').delete().eq('id', orderData.id);
+        throw new Error(itemsError.message || "Тапсырыс элементтерін қосу сәтсіз.");
+      }
       
       return orderData;
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error creating order:', err);
       throw err;
     }
   };
+
 
   const updateStatus = async (orderId: string, status: OrderStatus) => {
     const { error } = await supabase
