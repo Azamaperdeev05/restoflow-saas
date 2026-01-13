@@ -65,7 +65,7 @@ RestoFlow қызметкерлер мен қонақтар үшін ыңғайл
 
 1.  **Репозиторийді көшіріп алу**
     ```bash
-    git clone https://github.com/yourusername/restoflow.git
+    git clone https://github.com/Azamaperdeev05/restoflow.git
     cd restoflow
     ```
 
