@@ -6,6 +6,8 @@ import { Badge } from '../ui/Badge';
 import { useMenu } from '../../hooks/useMenu';
 import { useRestaurant } from '../../hooks/useRestaurant';
 
+import { SEO } from '../ui/SEO';
+
 interface MenuPageProps {
   cart: CartItem[];
   addToCart: (item: MenuItem) => void;
@@ -51,8 +53,16 @@ export const MenuPage: React.FC<MenuPageProps> = ({ cart, addToCart, openCart, t
   // Get first letter of restaurant name for logo placeholder
   const logoLetter = restaurant?.name?.charAt(0).toUpperCase() || 'R';
 
+  const pageTitle = restaurant?.name 
+    ? `${restaurant.name} — Онлайн мәзір | RESTOFLOW` 
+    : 'Мәзір жүктелуде... | RESTOFLOW';
+
   return (
     <>
+      <SEO 
+        title={pageTitle}
+        description={`"${restaurant?.name || 'Мейрамхана'}" — мәзірді қарап, тапсырыс беріңіз. QR мәзір және онлайн төлем.`}
+      />
       {/* Header */}
       <header className="sticky top-0 bg-white/95 backdrop-blur-sm z-20 shadow-sm border-b border-gray-100">
         <div className="px-5 py-4 flex items-center justify-between">
