@@ -40,10 +40,14 @@ export function useOrders(isAdmin: boolean = false, slug?: string) {
     return null;
   };
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (isInitial: boolean = false) => {
     if (!isAdmin) return;
 
-    setLoading(true);
+    // Only show loading on initial load
+    if (isInitial) {
+      setLoading(true);
+    }
+    
     try {
       const rId = await fetchRestaurantId();
       if (!rId) return;
@@ -83,22 +87,28 @@ export function useOrders(isAdmin: boolean = false, slug?: string) {
       setOrders(mappedOrders);
     } catch (err) {
       console.error('Error fetching orders:', err);
+      // On error, keep showing existing data
     } finally {
-      setLoading(false);
+      if (isInitial) {
+        setLoading(false);
+      }
     }
   };
 
+
   useEffect(() => {
     if (isAdmin) {
-      fetchOrders();
+      // Initial load - show loading
+      fetchOrders(true);
       
+      // Realtime updates - silent refresh
       const channel = supabase
         .channel('orders_channel')
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'orders' },
           () => {
-            fetchOrders();
+            fetchOrders(false); // Silent background refresh
           }
         )
         .subscribe();
@@ -107,7 +117,8 @@ export function useOrders(isAdmin: boolean = false, slug?: string) {
         supabase.removeChannel(channel);
       };
     }
-  }, [isAdmin, user]); // Re-fetch if user changes
+  }, [isAdmin, user]);
+
 
   const createOrder = async (cart: CartItem[], tableNumber: string, total: number) => {
     try {

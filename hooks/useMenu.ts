@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { MenuItem, Category } from '../types';
 import { useAuth } from '../contexts/AuthContext';
@@ -7,11 +7,11 @@ export function useMenu(slug?: string) {
   const { user } = useAuth();
   const [items, setItems] = useState<MenuItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [restaurantId, setRestaurantId] = useState<string | null>(null);
+  const restaurantIdRef = useRef<string | null>(null);
 
-  const fetchRestaurant = async () => {
+  const fetchRestaurant = useCallback(async () => {
     try {
       let rId = null;
       
@@ -32,20 +32,19 @@ export function useMenu(slug?: string) {
         rId = data?.id;
       }
 
-      setRestaurantId(rId);
+      restaurantIdRef.current = rId;
       return rId;
     } catch (e) {
       console.error("Failed to fetch restaurant", e);
       return null;
     }
-  };
+  }, [slug, user]);
 
-  const fetchMenu = async (rId?: string | null) => {
-    const activeRestId = rId || restaurantId;
+  const fetchMenu = useCallback(async (rId?: string | null) => {
+    const activeRestId = rId || restaurantIdRef.current;
     if (!activeRestId) return;
 
     try {
-      setLoading(true);
       setError(null);
 
       // Fetch Categories and Products IN PARALLEL for faster load
@@ -70,7 +69,7 @@ export function useMenu(slug?: string) {
       const mappedItems: MenuItem[] = (itemResult.data || []).map((i: any) => ({
         id: i.id,
         name: i.name,
-        description: i.description,
+        description: i.description || '',
         price: Number(i.price),
         imageUrl: i.image_url,
         categoryId: i.category_id,
@@ -82,29 +81,30 @@ export function useMenu(slug?: string) {
       console.error('Error fetching menu:', err);
       setError(err.message);
     } finally {
-      setLoading(false);
+      setIsInitialLoad(false);
     }
-  };
+  }, []);
 
+  // Initial load
   useEffect(() => {
     fetchRestaurant().then(id => {
-       if (id) fetchMenu(id);
-       else setLoading(false);
+      if (id) fetchMenu(id);
+      else setIsInitialLoad(false);
     });
-  }, [user, slug]);
+  }, [user, slug, fetchRestaurant, fetchMenu]);
 
-  // Admin Actions
+  // Admin Actions (these automatically refresh UI after completion)
   const addCategory = async (name: string) => {
-    if (!restaurantId) return;
-    const { error } = await supabase.from('categories').insert([{ name, restaurant_id: restaurantId }]);
+    if (!restaurantIdRef.current) return;
+    const { error } = await supabase.from('categories').insert([{ name, restaurant_id: restaurantIdRef.current }]);
     if (error) throw error;
     await fetchMenu();
   };
 
   const addItem = async (item: Omit<MenuItem, 'id'>) => {
-    if (!restaurantId) return;
+    if (!restaurantIdRef.current) return;
     const dbItem = {
-      restaurant_id: restaurantId,
+      restaurant_id: restaurantIdRef.current,
       name: item.name,
       description: item.description,
       price: item.price,
@@ -129,19 +129,25 @@ export function useMenu(slug?: string) {
 
     const { error } = await supabase.from('products').update(dbUpdates).eq('id', id);
     if (error) throw error;
-    await fetchMenu();
+    
+    // Optimistic UI update - update local state immediately
+    setItems(prev => prev.map(item => 
+      item.id === id ? { ...item, ...updates } : item
+    ));
   };
 
   const deleteItem = async (id: string) => {
     const { error } = await supabase.from('products').delete().eq('id', id);
     if (error) throw error;
-    await fetchMenu();
+    
+    // Optimistic UI update - remove from local state immediately
+    setItems(prev => prev.filter(item => item.id !== id));
   };
 
   return {
     items,
     categories,
-    loading,
+    loading: isInitialLoad,
     error,
     refresh: () => fetchMenu(),
     addCategory,
