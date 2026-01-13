@@ -51,14 +51,15 @@ export const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
+      {/* Header */}
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Бақылау тақтасы</h2>
-        <p className="text-muted-foreground">Мейрамхананың бүгінгі жұмыс шолуы.</p>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Бақылау тақтасы</h2>
+        <p className="text-gray-500 text-sm sm:text-base mt-1">Мейрамхананың бүгінгі жұмыс шолуы.</p>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      {/* Stats Cards - 2 col on mobile, 4 col on desktop */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatsCard 
           title="Бүгінгі табыс" 
           value={formatRevenueDisplay(stats.totalRevenue)} 
@@ -85,11 +86,12 @@ export const Dashboard: React.FC = () => {
         />
       </div>
 
-      {/* Charts */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-        <div className="col-span-4 bg-white rounded-xl shadow-sm border p-6">
-          <h3 className="font-semibold mb-6">Сағаттық сатылым</h3>
-          <div className="h-[300px] w-full">
+      {/* Charts - Stack on mobile, side-by-side on desktop */}
+      <div className="grid gap-4 lg:grid-cols-7">
+        {/* Hourly Sales Chart */}
+        <div className="lg:col-span-4 bg-white rounded-xl shadow-sm border p-4 sm:p-6">
+          <h3 className="font-semibold mb-4 sm:mb-6 text-gray-900">Сағаттық сатылым</h3>
+          <div className="h-[220px] sm:h-[280px] lg:h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={stats.salesByHour}>
                 <defs>
@@ -98,19 +100,19 @@ export const Dashboard: React.FC = () => {
                     <stop offset="95%" stopColor="#f97316" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis 
-                    stroke="#94a3b8" 
-                    fontSize={12} 
-                    tickLine={false} 
-                    axisLine={false} 
-                    tickFormatter={formatKZT} 
-                    width={60}
+                  stroke="#94a3b8" 
+                  fontSize={11} 
+                  tickLine={false} 
+                  axisLine={false} 
+                  tickFormatter={formatKZT} 
+                  width={50}
                 />
                 <Tooltip 
-                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                    cursor={{ stroke: '#f97316', strokeWidth: 1 }}
-                    formatter={(value: number) => [`${value.toLocaleString()} ₸`, "Табыс"]}
+                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '13px' }}
+                  cursor={{ stroke: '#f97316', strokeWidth: 1 }}
+                  formatter={(value: number) => [`${value.toLocaleString()} ₸`, "Табыс"]}
                 />
                 <Area type="monotone" dataKey="sales" stroke="#f97316" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" />
               </AreaChart>
@@ -118,15 +120,16 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="col-span-3 bg-white rounded-xl shadow-sm border p-6">
-          <h3 className="font-semibold mb-6">Санат бойынша сатылым</h3>
-          <div className="h-[300px] w-full">
+        {/* Category Breakdown Chart */}
+        <div className="lg:col-span-3 bg-white rounded-xl shadow-sm border p-4 sm:p-6">
+          <h3 className="font-semibold mb-4 sm:mb-6 text-gray-900">Санат бойынша сатылым</h3>
+          <div className="h-[220px] sm:h-[280px] lg:h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={stats.categoryBreakdown} layout="vertical">
                 <XAxis type="number" hide />
-                <YAxis dataKey="name" type="category" width={100} stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} />
-                <Tooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: '8px' }} formatter={(value: number) => [`${value} дана`, "Сатылды"]} />
-                <Bar dataKey="value" fill="#0f172a" radius={[0, 4, 4, 0]} barSize={32} />
+                <YAxis dataKey="name" type="category" width={80} stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
+                <Tooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: '8px', fontSize: '13px' }} formatter={(value: number) => [`${value} дана`, "Сатылды"]} />
+                <Bar dataKey="value" fill="#0f172a" radius={[0, 4, 4, 0]} barSize={28} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -135,10 +138,10 @@ export const Dashboard: React.FC = () => {
 
       {/* QR Code Section */}
       {restaurantSlug && (
-        <div className="bg-white rounded-xl shadow-sm border p-6">
-          <div className="flex items-center gap-2 mb-4">
+        <div className="bg-white rounded-xl shadow-sm border p-4 sm:p-6">
+          <div className="flex items-center gap-2 mb-3 sm:mb-4">
             <QrCode className="text-primary" size={20} />
-            <h3 className="font-semibold">QR код генераторы</h3>
+            <h3 className="font-semibold text-gray-900">QR код генераторы</h3>
           </div>
           <p className="text-sm text-gray-500 mb-4">
             Үстелдерге QR код қойыңыз. Қонақтар сканерлеп тікелей мәзірге өтеді.
@@ -156,14 +159,14 @@ const StatsCard = ({ title, value, icon: Icon, description }: {
   icon: React.ElementType; 
   description: string;
 }) => (
-  <div className="bg-white p-6 rounded-lg border border-border shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow duration-200">
+  <div className="bg-white p-4 sm:p-5 rounded-xl border border-gray-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow duration-200">
     <div className="flex justify-between items-start mb-2">
-      <p className="text-sm font-medium text-muted-foreground">{title}</p>
-      <Icon size={18} className="text-muted-foreground" />
+      <p className="text-xs sm:text-sm font-medium text-gray-500 line-clamp-1">{title}</p>
+      <Icon size={16} className="text-gray-400 flex-shrink-0 ml-2" />
     </div>
     <div>
-      <h3 className="text-2xl font-semibold text-foreground tracking-tight">{value}</h3>
-      <p className="text-xs text-muted-foreground mt-1">{description}</p>
+      <h3 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">{value}</h3>
+      <p className="text-[10px] sm:text-xs text-gray-400 mt-1">{description}</p>
     </div>
   </div>
 );

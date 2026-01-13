@@ -1,21 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { PublicLayout } from './components/layout/PublicLayout';
-import { AdminLayout } from './components/layout/AdminLayout';
 import { MenuPage } from './components/public/MenuPage';
 import { CartDrawer } from './components/public/CartDrawer';
-import { Dashboard } from './components/admin/Dashboard';
-import { Orders } from './components/admin/Orders';
-import { MenuManager } from './components/admin/MenuManager';
-import { Categories } from './components/admin/Categories';
-import { Settings } from './components/admin/Settings';
-import { LoginPage } from './components/admin/LoginPage';
-import { OnboardingWizard } from './components/admin/OnboardingWizard';
 import { useToast } from './components/ui/Toast';
 import { MenuItem, CartItem, ViewState } from './types';
 import { useAuth } from './contexts/AuthContext';
 import { useOrders } from './hooks/useOrders';
 import { useRestaurant } from './hooks/useRestaurant';
 import { supabase } from './lib/supabase';
+
+// Lazy load Admin components - only downloaded when admin route is accessed
+const AdminLayout = lazy(() => import('./components/layout/AdminLayout').then(m => ({ default: m.AdminLayout })));
+const Dashboard = lazy(() => import('./components/admin/Dashboard').then(m => ({ default: m.Dashboard })));
+const Orders = lazy(() => import('./components/admin/Orders').then(m => ({ default: m.Orders })));
+const MenuManager = lazy(() => import('./components/admin/MenuManager').then(m => ({ default: m.MenuManager })));
+const Categories = lazy(() => import('./components/admin/Categories').then(m => ({ default: m.Categories })));
+const Settings = lazy(() => import('./components/admin/Settings').then(m => ({ default: m.Settings })));
+const LoginPage = lazy(() => import('./components/admin/LoginPage').then(m => ({ default: m.LoginPage })));
+const OnboardingWizard = lazy(() => import('./components/admin/OnboardingWizard').then(m => ({ default: m.OnboardingWizard })));
 
 // Route types
 type AppRoute = 'login' | 'admin' | 'menu' | 'onboarding';
@@ -73,7 +75,6 @@ export default function App() {
   const [tableNumber, setTableNumber] = useState<string>('1');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
 
   // Handle browser navigation
   useEffect(() => {
@@ -114,10 +115,7 @@ export default function App() {
     checkRestaurant();
   }, [user]);
 
-  // Initial loader
-  useEffect(() => {
-    setTimeout(() => setIsLoading(false), 500);
-  }, []);
+  // No artificial delay - render immediately when ready
 
   // Navigate helper
   const navigate = (path: string) => {
@@ -175,8 +173,8 @@ export default function App() {
     navigate('/admin');
   };
 
-  // Loading state
-  if (isLoading || authLoading) {
+  // Loading state - only wait for auth, not artificial delay
+  if (authLoading) {
     return (
       <div className="h-screen w-full flex items-center justify-center bg-gray-50">
         <div className="flex flex-col items-center gap-4">
@@ -222,28 +220,33 @@ export default function App() {
   // 2. ADMIN ROUTES - /admin/*
   // Requires authentication
   if (routeInfo.route === 'admin') {
+    // Suspense fallback for lazy loaded components
+    const AdminFallback = (
+      <div className="h-screen w-full flex items-center justify-center bg-gray-50">
+        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+
     // Not logged in -> redirect to login
     if (!user) {
-      return <LoginPage />;
+      return <Suspense fallback={AdminFallback}><LoginPage /></Suspense>;
     }
 
     // User logged in but no restaurant -> show onboarding
     if (hasRestaurant === false) {
       return (
-        <OnboardingWizard 
-          userId={user.id}
-          onComplete={handleOnboardingComplete}
-        />
+        <Suspense fallback={AdminFallback}>
+          <OnboardingWizard 
+            userId={user.id}
+            onComplete={handleOnboardingComplete}
+          />
+        </Suspense>
       );
     }
 
     // Still checking restaurant
     if (hasRestaurant === null) {
-      return (
-        <div className="h-screen w-full flex items-center justify-center bg-gray-50">
-          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-        </div>
-      );
+      return AdminFallback;
     }
 
     // Render admin content
@@ -259,14 +262,16 @@ export default function App() {
     };
 
     return (
-      <AdminLayout 
-        currentView={currentView} 
-        onNavigate={setCurrentView}
-        onLogout={handleLogout}
-        restaurantSlug={restaurantSlug}
-      >
-        {renderAdminContent()}
-      </AdminLayout>
+      <Suspense fallback={AdminFallback}>
+        <AdminLayout 
+          currentView={currentView} 
+          onNavigate={setCurrentView}
+          onLogout={handleLogout}
+          restaurantSlug={restaurantSlug}
+        >
+          {renderAdminContent()}
+        </AdminLayout>
+      </Suspense>
     );
   }
 
@@ -278,5 +283,9 @@ export default function App() {
     return null;
   }
 
-  return <LoginPage />;
+  return (
+    <Suspense fallback={<div className="h-screen flex items-center justify-center"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div></div>}>
+      <LoginPage />
+    </Suspense>
+  );
 }

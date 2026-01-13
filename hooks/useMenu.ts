@@ -48,26 +48,26 @@ export function useMenu(slug?: string) {
       setLoading(true);
       setError(null);
 
-      // Fetch Categories
-      const { data: catData, error: catError } = await supabase
-        .from('categories')
-        .select('*')
-        .eq('restaurant_id', activeRestId)
-        .order('name');
+      // Fetch Categories and Products IN PARALLEL for faster load
+      const [catResult, itemResult] = await Promise.all([
+        supabase
+          .from('categories')
+          .select('*')
+          .eq('restaurant_id', activeRestId)
+          .order('name'),
+        supabase
+          .from('products')
+          .select('*')
+          .eq('restaurant_id', activeRestId)
+          .order('name')
+      ]);
 
-      if (catError) throw catError;
-      setCategories(catData || []);
+      if (catResult.error) throw catResult.error;
+      if (itemResult.error) throw itemResult.error;
 
-      // Fetch Products (Menu Items)
-      const { data: itemData, error: itemError } = await supabase
-        .from('products')
-        .select('*')
-        .eq('restaurant_id', activeRestId)
-        .order('name');
+      setCategories(catResult.data || []);
 
-      if (itemError) throw itemError;
-
-      const mappedItems: MenuItem[] = (itemData || []).map((i: any) => ({
+      const mappedItems: MenuItem[] = (itemResult.data || []).map((i: any) => ({
         id: i.id,
         name: i.name,
         description: i.description,

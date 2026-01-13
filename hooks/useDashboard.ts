@@ -47,36 +47,39 @@ export function useDashboard() {
         const todayStartUTC = getTodayStartKZ();
         const todayISO = todayStartUTC.toISOString();
 
-        // 1. Total Revenue Today (in KZ timezone)
-        const { data: revenueData } = await supabase
-          .from('orders')
-          .select('total')
-          .eq('restaurant_id', restaurantId)
-          .gte('created_at', todayISO);
+        // Fetch all primary stats IN PARALLEL for faster dashboard load
+        const [revenueResult, activeResult, guestsResult, ordersTodayResult] = await Promise.all([
+          // 1. Total Revenue Today
+          supabase
+            .from('orders')
+            .select('total')
+            .eq('restaurant_id', restaurantId)
+            .gte('created_at', todayISO),
+          // 2. Active Orders (pending, preparing)
+          supabase
+            .from('orders')
+            .select('*', { count: 'exact', head: true })
+            .eq('restaurant_id', restaurantId)
+            .in('status', ['pending', 'preparing']),
+          // 3. Total Guests Today
+          supabase
+            .from('orders')
+            .select('*', { count: 'exact', head: true })
+            .eq('restaurant_id', restaurantId)
+            .gte('created_at', todayISO),
+          // 4. Sales by Hour (today)
+          supabase
+            .from('orders')
+            .select('total, created_at')
+            .eq('restaurant_id', restaurantId)
+            .gte('created_at', todayISO)
+            .order('created_at')
+        ]);
 
-        const totalRevenue = revenueData?.reduce((sum, order) => sum + Number(order.total), 0) || 0;
-
-        // 2. Active Orders (pending, preparing)
-        const { count: activeOrders } = await supabase
-          .from('orders')
-          .select('*', { count: 'exact', head: true })
-          .eq('restaurant_id', restaurantId)
-          .in('status', ['pending', 'preparing']);
-
-        // 3. Total Guests Today (count of orders today in KZ time)
-        const { count: totalGuests } = await supabase
-          .from('orders')
-          .select('*', { count: 'exact', head: true })
-          .eq('restaurant_id', restaurantId)
-          .gte('created_at', todayISO);
-
-        // 4. Sales by Hour (today, grouped by KZ local hour)
-        const { data: ordersToday } = await supabase
-          .from('orders')
-          .select('total, created_at')
-          .eq('restaurant_id', restaurantId)
-          .gte('created_at', todayISO)
-          .order('created_at');
+        const totalRevenue = revenueResult.data?.reduce((sum, order) => sum + Number(order.total), 0) || 0;
+        const activeOrders = activeResult.count || 0;
+        const totalGuests = guestsResult.count || 0;
+        const ordersToday = ordersTodayResult.data;
 
         // Group by Kazakhstan local hour
         const hourlyMap: Record<string, number> = {};

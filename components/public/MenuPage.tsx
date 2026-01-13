@@ -47,7 +47,40 @@ export const MenuPage: React.FC<MenuPageProps> = ({ cart, addToCart, openCart, t
   };
 
   if (loading) {
-      return <div className="p-8 text-center text-gray-500">Мәзір жүктелуде...</div>;
+    // Skeleton loader for perceived instant load
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-4">
+          {/* Skeleton header */}
+          <div className="flex items-center space-x-3 mb-6">
+            <div className="w-12 h-12 bg-gray-200 rounded-xl animate-pulse" />
+            <div className="space-y-2">
+              <div className="h-5 w-32 bg-gray-200 rounded animate-pulse" />
+              <div className="h-3 w-20 bg-gray-100 rounded animate-pulse" />
+            </div>
+          </div>
+          {/* Skeleton categories */}
+          <div className="flex space-x-2 mb-6 overflow-hidden">
+            {[1,2,3,4].map(i => (
+              <div key={i} className="h-10 w-24 bg-gray-100 rounded-xl animate-pulse flex-shrink-0" />
+            ))}
+          </div>
+          {/* Skeleton cards */}
+          <div className="space-y-4">
+            {[1,2,3].map(i => (
+              <div key={i} className="flex gap-4 p-4 bg-white rounded-xl border animate-pulse">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 bg-gray-200 rounded-lg flex-shrink-0" />
+                <div className="flex-1 space-y-3">
+                  <div className="h-5 w-3/4 bg-gray-200 rounded" />
+                  <div className="h-3 w-full bg-gray-100 rounded" />
+                  <div className="h-8 w-24 bg-gray-200 rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   // Get first letter of restaurant name for logo placeholder
@@ -58,152 +91,167 @@ export const MenuPage: React.FC<MenuPageProps> = ({ cart, addToCart, openCart, t
     : 'Мәзір жүктелуде... | RESTOFLOW';
 
   return (
-    <>
+    <div className="min-h-screen bg-gray-50 flex flex-col">
       <SEO 
         title={pageTitle}
         description={`"${restaurant?.name || 'Мейрамхана'}" — мәзірді қарап, тапсырыс беріңіз. QR мәзір және онлайн төлем.`}
       />
-      {/* Header */}
+      
+      {/* Header - Sticky, max-width centered */}
       <header className="sticky top-0 bg-white/95 backdrop-blur-sm z-20 shadow-sm border-b border-gray-100">
-        <div className="px-5 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-primary to-orange-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-orange-200 overflow-hidden">
-              {restaurant?.logoUrl ? (
-                <img src={restaurant.logoUrl} alt={restaurant.name} className="w-full h-full object-cover" />
-              ) : (
-                logoLetter
-              )}
+        <div className="max-w-3xl mx-auto">
+          <div className="px-4 sm:px-6 py-4 flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 bg-gradient-to-br from-primary to-orange-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-orange-200 overflow-hidden flex-shrink-0">
+                {restaurant?.logoUrl ? (
+                  <img src={restaurant.logoUrl} alt={restaurant.name} className="w-full h-full object-cover" />
+                ) : (
+                  logoLetter
+                )}
+              </div>
+              <div className="min-w-0">
+                <h1 className="font-bold text-gray-900 leading-tight text-base sm:text-lg truncate">{restaurant?.name || 'Мейрамхана'}</h1>
+                <p className="text-xs sm:text-sm text-gray-500 font-medium">Үстел #{tableNumber}</p>
+              </div>
             </div>
-            <div>
-              <h1 className="font-bold text-gray-900 leading-tight">{restaurant?.name || 'Мейрамхана'}</h1>
-              <p className="text-xs text-gray-500 font-medium">Үстел #{tableNumber}</p>
+            <button className="p-2.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600 rounded-full transition-colors flex-shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center">
+              <Info size={20} />
+            </button>
+          </div>
+
+          {/* Search */}
+          <div className="px-4 sm:px-6 pb-3">
+            <div className="relative group">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors" size={18} />
+              <input 
+                type="text" 
+                placeholder="Тағамды іздеу..." 
+                className="w-full bg-gray-50 border border-gray-100 pl-11 pr-4 py-3 sm:py-3.5 rounded-xl text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all placeholder:text-gray-400"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
             </div>
           </div>
-          <button className="p-2 text-gray-400 hover:bg-gray-50 hover:text-gray-600 rounded-full transition-colors">
-            <Info size={20} />
-          </button>
-        </div>
 
-        {/* Search */}
-        <div className="px-5 pb-2">
-          <div className="relative group">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors" size={18} />
-            <input 
-              type="text" 
-              placeholder="Іздеу..." 
-              className="w-full bg-gray-50 border border-gray-100 pl-11 pr-4 py-3 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all placeholder:text-gray-400"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {/* Categories */}
-        <div className="overflow-x-auto pb-4 pt-2 px-5 scrollbar-hide">
-          <div className="flex space-x-2.5">
-            <button
+          {/* Categories - Horizontal scroll */}
+          <div className="overflow-x-auto pb-3 pt-1 px-4 sm:px-6 scrollbar-hide">
+            <div className="flex space-x-2">
+              <button
                 onClick={() => setActiveCategory('all')}
                 className={`
-                  px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all duration-200
+                  px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all duration-200 min-h-[44px]
                   ${activeCategory === 'all' 
-                    ? 'bg-slate-900 text-white shadow-md shadow-slate-200 scale-105' 
-                    : 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'}
-                `}
-            >
-                Барлығы
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => setActiveCategory(cat.id)}
-                className={`
-                  px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all duration-200
-                  ${activeCategory === cat.id 
-                    ? 'bg-slate-900 text-white shadow-md shadow-slate-200 scale-105' 
-                    : 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50 hover:border-gray-300'}
+                    ? 'bg-slate-900 text-white shadow-md' 
+                    : 'bg-white text-gray-600 border border-gray-200 active:bg-gray-100'}
                 `}
               >
-                {cat.name}
+                Барлығы
               </button>
-            ))}
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => setActiveCategory(cat.id)}
+                  className={`
+                    px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all duration-200 min-h-[44px]
+                    ${activeCategory === cat.id 
+                      ? 'bg-slate-900 text-white shadow-md' 
+                      : 'bg-white text-gray-600 border border-gray-200 active:bg-gray-100'}
+                  `}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </header>
 
-      {/* Menu Grid */}
-      <main className="flex-1 overflow-y-auto p-5 pb-28 space-y-6">
-        {searchQuery && (
-            <div className="mb-2">
-                <h2 className="text-lg font-bold text-slate-800">Іздеу нәтижесі</h2>
-                <p className="text-sm text-gray-500">{filteredItems.length} тағам табылды</p>
+      {/* Menu Grid - Centered container */}
+      <main className="flex-1 overflow-y-auto pb-32">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
+          {searchQuery && (
+            <div className="mb-4">
+              <h2 className="text-lg font-bold text-slate-800">Іздеу нәтижесі</h2>
+              <p className="text-sm text-gray-500">{filteredItems.length} тағам табылды</p>
             </div>
-        )}
+          )}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredItems.map((item) => (
-            <div key={item.id} className="flex gap-4 p-4 bg-white rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
-              <div className="w-24 h-24 flex-shrink-0 rounded-lg overflow-hidden bg-muted relative">
-                <img 
-                  src={item.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=150&h=150&fit=crop'} 
-                  alt={item.name} 
-                  className="w-full h-full object-cover"
-                />
-                {!item.isAvailable && (
-                    <div className="absolute inset-0 bg-background/80 flex items-center justify-center backdrop-blur-sm">
-                        <span className="text-foreground text-[10px] font-bold px-2 py-1 rounded border border-border bg-white">SOLD OUT</span>
+          {/* Responsive grid: 1 col mobile, 2 col tablet+ */}
+          <div className="space-y-3 sm:space-y-4">
+            {filteredItems.map((item) => (
+              <div 
+                key={item.id} 
+                className="flex gap-3 sm:gap-4 p-3 sm:p-4 bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow"
+              >
+                {/* Image - Responsive sizes */}
+                <div className="w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 rounded-lg overflow-hidden bg-gray-100 relative">
+                  <img 
+                    src={item.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&h=200&fit=crop'} 
+                    alt={item.name} 
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  {!item.isAvailable && (
+                    <div className="absolute inset-0 bg-white/80 flex items-center justify-center backdrop-blur-sm">
+                      <span className="text-gray-700 text-xs font-bold px-2 py-1 rounded border border-gray-200 bg-white">SOLD OUT</span>
                     </div>
-                )}
-              </div>
-              <div className="flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="font-semibold text-foreground text-base leading-tight mb-1">{item.name}</h3>
-                  <p className="text-xs text-muted-foreground line-clamp-2">{item.description}</p>
+                  )}
                 </div>
-                <div className="flex items-center justify-between mt-3">
-                  <span className="font-semibold text-lg text-foreground">{formatPrice(item.price)}</span>
-                  <Button 
-                    size="sm" 
-                    className="h-8 px-4 rounded-md text-xs font-medium"
-                    disabled={!item.isAvailable}
-                    onClick={() => addToCart(item)}
-                  >
-                    <Plus size={14} className="mr-1" /> Қосу
-                  </Button>
+                
+                {/* Content */}
+                <div className="flex-1 flex flex-col justify-between min-w-0">
+                  <div>
+                    <h3 className="font-semibold text-gray-900 text-base sm:text-lg leading-tight mb-1 line-clamp-1">{item.name}</h3>
+                    <p className="text-xs sm:text-sm text-gray-500 line-clamp-2">{item.description}</p>
+                  </div>
+                  <div className="flex items-center justify-between mt-2 sm:mt-3 gap-2">
+                    <span className="font-bold text-lg sm:text-xl text-gray-900">{formatPrice(item.price)}</span>
+                    <Button 
+                      size="sm" 
+                      className="h-10 sm:h-11 px-4 sm:px-5 rounded-lg text-sm font-semibold min-w-[80px]"
+                      disabled={!item.isAvailable}
+                      onClick={() => addToCart(item)}
+                    >
+                      <Plus size={16} className="mr-1" /> Қосу
+                    </Button>
+                  </div>
                 </div>
               </div>
+            ))}
+          </div>
+          
+          {filteredItems.length === 0 && !loading && (
+            <div className="text-center py-16 text-gray-400">
+              <div className="bg-gray-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Search size={28} className="opacity-40" />
+              </div>
+              <p className="text-base">Тағам табылмады.</p>
             </div>
-          ))}
+          )}
         </div>
-        
-        {filteredItems.length === 0 && !loading && (
-            <div className="text-center py-12 text-gray-400">
-                <div className="bg-gray-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Search size={24} className="opacity-50" />
-                </div>
-                <p>Ештеңе табылмады.</p>
-            </div>
-        )}
       </main>
 
-      {/* Floating Cart Button */}
+      {/* Floating Cart Button - Safe area spacing */}
       {totalCartItems > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 w-[90%] max-w-[400px]">
-          <button 
-            onClick={openCart}
-            className="w-full bg-slate-900 text-white p-4 rounded-2xl shadow-2xl shadow-slate-900/20 flex items-center justify-between hover:bg-slate-800 transition-all active:scale-95"
-          >
-            <div className="flex items-center space-x-3.5">
-              <div className="bg-primary text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center ring-2 ring-slate-900">
-                {totalCartItems}
+        <div className="fixed bottom-0 left-0 right-0 z-30 p-4 pb-6 sm:pb-8 bg-gradient-to-t from-gray-50 via-gray-50/80 to-transparent">
+          <div className="max-w-md mx-auto">
+            <button 
+              onClick={openCart}
+              className="w-full bg-slate-900 text-white p-4 sm:p-5 rounded-2xl shadow-2xl shadow-slate-900/30 flex items-center justify-between hover:bg-slate-800 transition-all active:scale-[0.98] min-h-[56px]"
+            >
+              <div className="flex items-center space-x-3">
+                <div className="bg-primary text-white text-sm font-bold w-7 h-7 rounded-full flex items-center justify-center ring-2 ring-slate-900">
+                  {totalCartItems}
+                </div>
+                <span className="font-semibold text-base">Тапсырыс</span>
               </div>
-              <span className="font-semibold tracking-wide">Тапсырыс</span>
-            </div>
-            <span className="font-bold text-lg">
-              {formatPrice(cartTotal)}
-            </span>
-          </button>
+              <span className="font-bold text-lg sm:text-xl">
+                {formatPrice(cartTotal)}
+              </span>
+            </button>
+          </div>
         </div>
       )}
-    </>
+    </div>
   );
 };
