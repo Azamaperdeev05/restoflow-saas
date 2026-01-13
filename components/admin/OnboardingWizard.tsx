@@ -213,7 +213,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ userId, onCo
             {categories.length > 1 && (
               <button
                 onClick={() => removeCategoryField(index)}
-                className="p-3 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                className="p-3 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors min-w-[44px] min-h-[44px]"
               >
                 <X size={18} />
               </button>
@@ -225,7 +225,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ userId, onCo
       {categories.length < 10 && (
         <button
           onClick={addCategoryField}
-          className="w-full py-3 border-2 border-dashed border-gray-200 rounded-xl text-gray-500 hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2"
+          className="w-full py-3 border-2 border-dashed border-gray-200 rounded-xl text-gray-500 hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2 min-h-[44px]"
         >
           <Plus size={18} /> Санат қосу
         </button>
@@ -254,7 +254,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ userId, onCo
 
       <button
         onClick={() => setStep(3)}
-        className="w-full text-center text-gray-400 text-sm hover:text-gray-600"
+        className="w-full text-center text-gray-400 text-sm hover:text-gray-600 min-h-[44px]"
       >
         Өткізіп жіберу
       </button>
@@ -262,81 +262,88 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ userId, onCo
   );
 
   const renderStep3 = () => (
-    <div className="space-y-6">
-      <div className="text-center mb-8">
-        <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <CheckCircle className="text-green-600" size={40} />
-        </div>
-        <h2 className="text-2xl font-bold text-gray-900">Құттықтаймыз!</h2>
-        <p className="text-gray-500 mt-2">Мейрамханаңыз дайын</p>
-      </div>
-
-      {/* Restaurant Info Card */}
-      <div className="bg-gray-50 rounded-2xl p-6 space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-gradient-to-br from-primary to-orange-600 rounded-xl flex items-center justify-center text-white font-bold text-xl">
-            {restaurantData.name.charAt(0).toUpperCase()}
+    <div className="flex flex-col h-full">
+      {/* Scrollable content area */}
+      <div className="flex-1 overflow-y-auto space-y-5 pb-4">
+        {/* Success header */}
+        <div className="text-center">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="text-green-600" size={32} />
           </div>
-          <div>
-            <h3 className="font-bold text-gray-900">{restaurantData.name}</h3>
-            {restaurantData.city && (
-              <p className="text-sm text-gray-500">{restaurantData.city}</p>
-            )}
-          </div>
+          <h2 className="text-2xl font-bold text-gray-900">Құттықтаймыз!</h2>
+          <p className="text-gray-500 mt-1">Мейрамханаңыз дайын</p>
         </div>
 
-        {categoriesCreated && (
-          <div className="pt-3 border-t border-gray-200">
-            <p className="text-sm text-gray-500 mb-2">Қосылған санаттар:</p>
-            <div className="flex flex-wrap gap-2">
-              {categories.filter(c => c.trim()).map((cat, i) => (
-                <span key={i} className="px-3 py-1 bg-white rounded-full text-sm text-gray-700 border">
-                  {cat}
-                </span>
-              ))}
+        {/* Restaurant Info Card */}
+        <div className="bg-gray-50 rounded-xl p-4 space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-primary to-orange-600 rounded-lg flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
+              {restaurantData.name.charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-bold text-gray-900 truncate">{restaurantData.name}</h3>
+              {restaurantData.city && (
+                <p className="text-sm text-gray-500">{restaurantData.city}</p>
+              )}
+            </div>
+          </div>
+
+          {categoriesCreated && categories.filter(c => c.trim()).length > 0 && (
+            <div className="pt-3 border-t border-gray-200">
+              <p className="text-xs text-gray-500 mb-2">Қосылған санаттар:</p>
+              <div className="flex flex-wrap gap-1.5">
+                {categories.filter(c => c.trim()).map((cat, i) => (
+                  <span key={i} className="px-2 py-0.5 bg-white rounded-full text-xs text-gray-600 border">
+                    {cat}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* QR Code Section - Compact */}
+        {restaurantSlug && (
+          <div className="bg-white rounded-xl p-4 border border-gray-200 text-center">
+            <p className="text-sm font-medium text-gray-700 mb-3">Мәзір QR коды</p>
+            <div className="flex justify-center">
+              <MenuQRCode slug={restaurantSlug} tableNumber="1" size={140} />
             </div>
           </div>
         )}
-      </div>
 
-      {/* QR Code Section */}
-      {restaurantSlug && (
-        <div className="bg-white rounded-2xl p-6 border border-gray-200">
-          <h4 className="text-center font-medium text-gray-900 mb-4">QR код арқылы мәзірді ашу</h4>
-          <MenuQRCode slug={restaurantSlug} tableNumber="1" size={180} />
-        </div>
-      )}
-
-      {/* Links */}
-      <div className="space-y-3">
-        <div className="bg-blue-50 rounded-xl p-4 border border-blue-100">
-          <div className="flex items-start gap-3">
-            <QrCode className="text-blue-600 mt-0.5" size={20} />
-            <div className="flex-1">
-              <p className="font-medium text-blue-900">Қоғамдық мәзір сілтемесі</p>
-              <p className="text-sm text-blue-700 break-all mt-1">{getMenuUrl()}</p>
-              <p className="text-xs text-blue-500 mt-2">
-                ?table=N параметрі арқылы үстел нөмірін көрсетіңіз
-              </p>
+        {/* Menu URL Info */}
+        <div className="bg-blue-50 rounded-xl p-3 border border-blue-100">
+          <div className="flex items-start gap-2">
+            <QrCode className="text-blue-600 mt-0.5 flex-shrink-0" size={16} />
+            <div className="flex-1 min-w-0">
+              <p className="font-medium text-blue-900 text-sm">Мәзір сілтемесі</p>
+              <p className="text-xs text-blue-700 break-all mt-0.5">{getMenuUrl()}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <Button 
-        className="w-full h-12" 
-        onClick={onComplete}
-      >
-        Басқару панеліне өту <ExternalLink size={18} className="ml-2" />
-      </Button>
+      {/* Fixed action button at bottom */}
+      <div className="pt-4 border-t border-gray-100 bg-white sticky bottom-0">
+        <Button 
+          className="w-full h-12 text-base font-semibold shadow-lg" 
+          onClick={onComplete}
+        >
+          Жүйеге өту <ExternalLink size={18} className="ml-2" />
+        </Button>
+      </div>
     </div>
   );
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-orange-50 to-amber-50 p-4">
-      <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-orange-100">
-        {/* Progress Indicator */}
-        <div className="flex items-center justify-center gap-2 mb-8">
+      {/* Container - scrollable on mobile when content overflows */}
+      <div className={`bg-white rounded-2xl shadow-xl w-full max-w-md border border-orange-100 flex flex-col ${
+        step === 3 ? 'max-h-[90vh] h-auto' : ''
+      }`}>
+        {/* Progress Indicator - Fixed at top */}
+        <div className="flex items-center justify-center gap-2 p-6 pb-4 flex-shrink-0">
           {[1, 2, 3].map((s) => (
             <div
               key={s}
@@ -351,16 +358,21 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ userId, onCo
           ))}
         </div>
 
+        {/* Error message */}
         {error && (
-          <div className="bg-red-50 text-red-600 p-3 rounded-lg mb-6 text-sm border border-red-100">
+          <div className="mx-6 bg-red-50 text-red-600 p-3 rounded-lg mb-4 text-sm border border-red-100 flex-shrink-0">
             {error}
           </div>
         )}
 
-        {step === 1 && renderStep1()}
-        {step === 2 && renderStep2()}
-        {step === 3 && renderStep3()}
+        {/* Step content - scrollable area */}
+        <div className={`px-6 pb-6 ${step === 3 ? 'flex-1 overflow-y-auto min-h-0' : ''}`}>
+          {step === 1 && renderStep1()}
+          {step === 2 && renderStep2()}
+          {step === 3 && renderStep3()}
+        </div>
       </div>
     </div>
   );
 };
+
