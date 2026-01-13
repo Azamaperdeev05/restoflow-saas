@@ -2,6 +2,7 @@ import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { PublicLayout } from './components/layout/PublicLayout';
 import { MenuPage } from './components/public/MenuPage';
 import { CartDrawer } from './components/public/CartDrawer';
+import { SystemHealth } from './components/admin/SystemHealth';
 import { useToast } from './components/ui/Toast';
 import { MenuItem, CartItem, ViewState } from './types';
 import { useAuth } from './contexts/AuthContext';
@@ -269,8 +270,10 @@ export default function App() {
         case 'admin-menu': return <MenuManager />;
         case 'admin-categories': return <Categories />;
         case 'admin-settings': return <Settings />;
+        case 'admin-health': return <SystemHealth />;
         default: return <Dashboard />;
       }
+
     };
 
     return (

@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { ViewState } from '../../types';
-import { LayoutDashboard, ShoppingBag, UtensilsCrossed, Settings, LogOut, Menu as MenuIcon, X, FolderOpen, ExternalLink, HelpCircle } from 'lucide-react';
+import { 
+  Menu as MenuIcon, X, LayoutDashboard, ShoppingBag, UtensilsCrossed, Settings, LogOut, FolderOpen, ExternalLink, HelpCircle, Activity
+} from 'lucide-react';
+
 import { useOnboarding } from '../../hooks/useOnboarding';
 import { OnboardingIntroModal } from '../ui/OnboardingIntroModal';
 import { OnboardingTour } from '../ui/OnboardingTour';
@@ -45,7 +48,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
     { id: 'admin-menu', label: 'Мәзір', icon: UtensilsCrossed },
     { id: 'admin-categories', label: 'Санаттар', icon: FolderOpen },
     { id: 'admin-settings', label: 'Баптаулар', icon: Settings },
+    { id: 'admin-health', label: 'Жүйе жағдайы', icon: Activity },
   ];
+
 
   const publicMenuUrl = restaurantSlug ? `/menu/${restaurantSlug}?table=1` : null;
 
