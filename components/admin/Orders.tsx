@@ -153,51 +153,51 @@ export const Orders: React.FC = () => {
         {/* Table */}
         <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-                <thead className="bg-gray-50 text-gray-500 font-medium border-b border-gray-200">
+                <thead className="bg-muted/50 text-muted-foreground font-medium border-b border-border">
                     <tr>
-                        <th className="px-6 py-3">Тапсырыс ID</th>
-                        <th className="px-6 py-3">Үстел</th>
-                        <th className="px-6 py-3">Тағамдар</th>
-                        <th className="px-6 py-3">Құны</th>
-                        <th className="px-6 py-3">Күйі</th>
-                        <th className="px-6 py-3">Уақыты</th>
-                        <th className="px-6 py-3 text-right">Әрекеттер</th>
+                        <th className="px-6 py-3 font-semibold">ID</th>
+                        <th className="px-6 py-3 font-semibold">Үстел</th>
+                        <th className="px-6 py-3 font-semibold">Тағамдар</th>
+                        <th className="px-6 py-3 font-semibold">Құны</th>
+                        <th className="px-6 py-3 font-semibold">Күйі</th>
+                        <th className="px-6 py-3 font-semibold">Уақыты</th>
+                        <th className="px-6 py-3 text-right font-semibold">Әрекеттер</th>
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-border bg-background">
                     {filteredOrders.map((order) => (
-                        <tr key={order.id} className="hover:bg-gray-50 transition-colors group">
-                            <td className="px-6 py-4 font-medium text-gray-900 font-mono text-xs">{order.id.slice(0, 8)}...</td>
-                            <td className="px-6 py-4 text-gray-600">
-                                <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 text-gray-700 font-bold text-xs">
+                        <tr key={order.id} className="hover:bg-muted/30 transition-colors">
+                            <td className="px-6 py-4 font-mono text-xs text-muted-foreground">#{order.id.slice(0, 6)}</td>
+                            <td className="px-6 py-4">
+                                <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-muted text-foreground font-semibold text-xs border border-border">
                                     {order.tableNumber}
                                 </span>
                             </td>
-                            <td className="px-6 py-4 text-gray-600">
+                            <td className="px-6 py-4">
                                 <div className="flex flex-col gap-1">
                                     {order.items.slice(0, 2).map((item, i) => (
-                                        <div key={i} className="text-xs">
-                                            <span className="font-bold text-gray-900">{item.quantity}x</span> {item.menuItem.name}
+                                        <div key={i} className="text-sm text-foreground">
+                                            <span className="font-semibold">{item.quantity}x</span> {item.menuItem.name}
                                         </div>
                                     ))}
                                     {order.items.length > 2 && (
-                                        <span className="text-xs text-gray-400">+тағы {order.items.length - 2}...</span>
+                                        <span className="text-xs text-muted-foreground">+тағы {order.items.length - 2}</span>
                                     )}
                                 </div>
                             </td>
-                            <td className="px-6 py-4 font-medium text-gray-900">{formatPrice(order.total)}</td>
+                            <td className="px-6 py-4 font-medium text-foreground">{formatPrice(order.total)}</td>
                             <td className="px-6 py-4">
-                                <Badge variant={getStatusBadgeVariant(order.status)} className="capitalize">
+                                <Badge variant={getStatusBadgeVariant(order.status)} className="capitalize min-w-[100px] justify-center">
                                     {statusLabels[order.status]}
                                 </Badge>
                             </td>
-                            <td className="px-6 py-4 text-gray-500 text-xs">
-                                <div className="flex flex-col">
+                            <td className="px-6 py-4 text-xs">
+                                <div className="flex flex-col text-muted-foreground">
                                     <div className="flex items-center">
                                         <Clock size={12} className="mr-1.5" />
                                         {formatKZTime(order.createdAt)}
                                     </div>
-                                    <span className="text-gray-400 mt-0.5">
+                                    <span className="mt-0.5 opacity-70">
                                         {getRelativeTimeKZ(order.createdAt)}
                                     </span>
                                 </div>
@@ -210,25 +210,22 @@ export const Orders: React.FC = () => {
                                         </Button>
                                     )}
                                     {order.status === 'preparing' && (
-                                        <Button size="sm" variant="outline" className="text-blue-600 border-blue-200 hover:bg-blue-50" onClick={() => handleStatusChange(order.id, 'ready')}>
+                                        <Button size="sm" variant="outline" onClick={() => handleStatusChange(order.id, 'ready')}>
                                             Дайын
                                         </Button>
                                     )}
                                     {order.status === 'ready' && (
-                                        <Button size="sm" variant="outline" className="text-green-600 border-green-200 hover:bg-green-50" onClick={() => handleStatusChange(order.id, 'served')}>
+                                        <Button size="sm" variant="outline" className="text-green-600 hover:text-green-700 hover:bg-green-50 border-green-200" onClick={() => handleStatusChange(order.id, 'served')}>
                                             Берілді
                                         </Button>
                                     )}
-                                    <button className="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100">
-                                        <MoreHorizontal size={16} />
-                                    </button>
                                 </div>
                             </td>
                         </tr>
                     ))}
                     {filteredOrders.length === 0 && (
                         <tr>
-                            <td colSpan={7} className="px-6 py-12 text-center text-gray-400">
+                            <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
                                 Тапсырыстар табылған жоқ.
                             </td>
                         </tr>

@@ -129,35 +129,35 @@ export const MenuPage: React.FC<MenuPageProps> = ({ cart, addToCart, openCart, t
             </div>
         )}
 
-        <div className="grid gap-6">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredItems.map((item) => (
-            <div key={item.id} className="flex gap-4 group bg-white rounded-2xl p-1 active:bg-gray-50 transition-colors">
-              <div className="w-28 h-28 flex-shrink-0 rounded-xl overflow-hidden bg-gray-100 relative shadow-sm">
+            <div key={item.id} className="flex gap-4 p-4 bg-white rounded-lg border border-border shadow-sm hover:shadow-md transition-shadow">
+              <div className="w-24 h-24 flex-shrink-0 rounded-lg overflow-hidden bg-muted relative">
                 <img 
                   src={item.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=150&h=150&fit=crop'} 
                   alt={item.name} 
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                  className="w-full h-full object-cover"
                 />
                 {!item.isAvailable && (
-                    <div className="absolute inset-0 bg-black/60 flex items-center justify-center backdrop-blur-[1px]">
-                        <span className="text-white text-[10px] font-bold px-2 py-1 border border-white/50 rounded bg-black/30">ТАУСЫЛДЫ</span>
+                    <div className="absolute inset-0 bg-background/80 flex items-center justify-center backdrop-blur-sm">
+                        <span className="text-foreground text-[10px] font-bold px-2 py-1 rounded border border-border bg-white">SOLD OUT</span>
                     </div>
                 )}
               </div>
-              <div className="flex-1 flex flex-col justify-between py-1 pr-1">
+              <div className="flex-1 flex flex-col justify-between">
                 <div>
-                  <h3 className="font-bold text-slate-900 text-base leading-tight mb-1.5">{item.name}</h3>
-                  <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">{item.description}</p>
+                  <h3 className="font-semibold text-foreground text-base leading-tight mb-1">{item.name}</h3>
+                  <p className="text-xs text-muted-foreground line-clamp-2">{item.description}</p>
                 </div>
-                <div className="flex items-center justify-between mt-2">
-                  <span className="font-bold text-lg text-slate-900">{formatPrice(item.price)}</span>
+                <div className="flex items-center justify-between mt-3">
+                  <span className="font-semibold text-lg text-foreground">{formatPrice(item.price)}</span>
                   <Button 
                     size="sm" 
-                    className="h-9 px-4 rounded-full shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-shadow"
+                    className="h-8 px-4 rounded-md text-xs font-medium"
                     disabled={!item.isAvailable}
                     onClick={() => addToCart(item)}
                   >
-                    <Plus size={16} className="mr-1" /> Қосу
+                    <Plus size={14} className="mr-1" /> Қосу
                   </Button>
                 </div>
               </div>

@@ -35,15 +35,16 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
 
       {/* Sidebar */}
       <aside className={`
-        fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-100 transform transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static lg:block
+        fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-border text-foreground transform transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static lg:block
         ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
         <div className="h-full flex flex-col">
-          <div className="h-16 flex items-center px-6 border-b border-slate-800">
-            <h1 className="text-2xl font-bold text-primary">RestoFlow</h1>
+          <div className="h-16 flex items-center px-6 border-b border-border">
+            <h1 className="text-xl font-bold tracking-tight text-primary">RestoFlow</h1>
           </div>
 
-          <nav className="flex-1 px-4 py-6 space-y-2">
+          <nav className="flex-1 px-4 py-6 space-y-1">
+            <p className="px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Мәзір</p>
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -51,45 +52,47 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
                   onNavigate(item.id as ViewState);
                   setIsMobileMenuOpen(false);
                 }}
-                className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+                className={`w-full flex items-center space-x-3 px-4 py-2.5 rounded-md text-sm font-medium transition-colors ${
                   currentView === item.id 
-                    ? 'bg-primary text-white' 
-                    : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-primary/10 text-primary' 
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
-                <item.icon size={20} />
-                <span className="font-medium">{item.label}</span>
+                <item.icon size={18} />
+                <span>{item.label}</span>
               </button>
             ))}
 
             {/* Public Menu Link */}
             {publicMenuUrl && (
-              <a
-                href={publicMenuUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-colors mt-4"
-              >
-                <ExternalLink size={20} />
-                <span className="font-medium">Мәзірді қарау</span>
-              </a>
+              <div className="pt-4 mt-4 border-t border-border">
+                <a
+                  href={publicMenuUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full flex items-center space-x-3 px-4 py-2.5 rounded-md text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                >
+                  <ExternalLink size={18} />
+                  <span>Мәзірді қарау</span>
+                </a>
+              </div>
             )}
           </nav>
 
-          <div className="p-4 border-t border-slate-800">
+          <div className="p-4 border-t border-border">
             <button 
               onClick={onLogout}
-              className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-red-400 hover:bg-slate-800 transition-colors"
+              className="w-full flex items-center space-x-3 px-4 py-2.5 rounded-md text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
             >
-              <LogOut size={20} />
-              <span className="font-medium">Шығу</span>
+              <LogOut size={18} />
+              <span>Шығу</span>
             </button>
           </div>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto h-screen pt-16 lg:pt-0">
+      <main className="flex-1 overflow-y-auto h-screen pt-16 lg:pt-0 bg-gray-50/50">
         <div className="p-6 md:p-8 max-w-7xl mx-auto">
           {children}
         </div>
@@ -98,7 +101,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
       {/* Overlay */}
       {isMobileMenuOpen && (
         <div 
-          className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-30 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}

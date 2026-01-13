@@ -156,18 +156,14 @@ const StatsCard = ({ title, value, icon: Icon, description }: {
   icon: React.ElementType; 
   description: string;
 }) => (
-  <div className="bg-white p-6 rounded-xl border shadow-sm flex flex-col justify-between">
-    <div className="flex justify-between items-start">
-      <div>
-        <p className="text-sm font-medium text-muted-foreground">{title}</p>
-        <h3 className="text-2xl font-bold mt-2">{value}</h3>
-      </div>
-      <div className="p-2 bg-secondary rounded-lg text-primary">
-        <Icon size={20} />
-      </div>
+  <div className="bg-white p-6 rounded-lg border border-border shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow duration-200">
+    <div className="flex justify-between items-start mb-2">
+      <p className="text-sm font-medium text-muted-foreground">{title}</p>
+      <Icon size={18} className="text-muted-foreground" />
     </div>
-    <div className="mt-4 flex items-center text-xs">
-        <span className="text-muted-foreground">{description}</span>
+    <div>
+      <h3 className="text-2xl font-semibold text-foreground tracking-tight">{value}</h3>
+      <p className="text-xs text-muted-foreground mt-1">{description}</p>
     </div>
   </div>
 );

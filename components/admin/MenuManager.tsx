@@ -211,54 +211,55 @@ export const MenuManager: React.FC = () => {
         </div>
 
         {/* List Items */}
-        <div className="divide-y divide-gray-100">
+        <div className="divide-y divide-border">
             {filteredItems.map(item => (
-                <div key={item.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 items-center hover:bg-gray-50 transition-colors group">
+                <div key={item.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 items-center hover:bg-muted/30 transition-colors group">
                     {/* Product Info */}
                     <div className="col-span-1 md:col-span-5 flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0 border border-gray-200 relative">
+                        <div className="w-10 h-10 rounded bg-muted overflow-hidden flex-shrink-0 border border-border relative">
                             {item.imageUrl ? (
                                 <img src={item.imageUrl} alt="" className="w-full h-full object-cover" />
                             ) : (
-                                <ImageIcon className="w-6 h-6 m-auto text-gray-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+                                <ImageIcon className="w-5 h-5 m-auto text-muted-foreground absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
                             )}
                         </div>
                         <div>
-                            <h4 className="font-medium text-gray-900">{item.name}</h4>
-                            <p className="text-xs text-gray-500 truncate max-w-[200px]">{item.description}</p>
+                            <h4 className="font-medium text-sm text-foreground">{item.name}</h4>
+                            <p className="text-xs text-muted-foreground truncate max-w-[200px]">{item.description}</p>
                         </div>
                     </div>
 
                     {/* Category */}
                     <div className="col-span-1 md:col-span-2 flex items-center">
-                        <span className="md:hidden text-xs font-semibold text-gray-500 mr-2">Санат:</span>
-                        <Badge variant="outline" className="text-gray-600 bg-gray-100 border-gray-200">
+                        <span className="md:hidden text-xs font-semibold text-muted-foreground mr-2">Санат:</span>
+                        <span className="text-sm text-foreground">
                             {categories.find(c => c.id === item.categoryId)?.name || 'Белгісіз'}
-                        </Badge>
+                        </span>
                     </div>
 
                     {/* Price */}
                     <div className="col-span-1 md:col-span-2 flex items-center">
-                        <span className="md:hidden text-xs font-semibold text-gray-500 mr-2">Бағасы:</span>
-                        <span className="text-sm font-medium text-gray-900">{item.price.toLocaleString('ru-RU')} ₸</span>
+                        <span className="md:hidden text-xs font-semibold text-muted-foreground mr-2">Бағасы:</span>
+                        <span className="text-sm font-medium text-foreground">{item.price.toLocaleString('ru-RU')} ₸</span>
                     </div>
 
                     {/* Status */}
                     <div className="col-span-1 md:col-span-2 flex items-center">
-                        <span className="md:hidden text-xs font-semibold text-gray-500 mr-2">Күйі:</span>
-                        <button onClick={() => toggleAvailability(item)} className="focus:outline-none">
-                            <Badge variant={item.isAvailable ? 'success' : 'secondary'} className={item.isAvailable ? "bg-green-100 text-green-700 hover:bg-green-200" : ""}>
-                                {item.isAvailable ? 'Бар' : 'Жоқ'}
-                            </Badge>
+                        <span className="md:hidden text-xs font-semibold text-muted-foreground mr-2">Күйі:</span>
+                        <button onClick={() => toggleAvailability(item)} className="focus:outline-none flex items-center gap-2">
+                             <div className={`w-2 h-2 rounded-full ${item.isAvailable ? 'bg-green-500' : 'bg-slate-300'}`} />
+                             <span className={`text-sm ${item.isAvailable ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                {item.isAvailable ? 'Сатылымда' : 'Архив'}
+                             </span>
                         </button>
                     </div>
 
                     {/* Actions */}
                     <div className="col-span-1 md:col-span-1 flex justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                        <Button size="icon" variant="ghost" className="h-8 w-8 text-gray-500 hover:text-primary hover:bg-orange-50" onClick={() => handleOpenModal(item)}>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => handleOpenModal(item)}>
                             <Edit2 size={16} />
                         </Button>
-                        <Button size="icon" variant="ghost" className="h-8 w-8 text-gray-400 hover:text-red-600 hover:bg-red-50" onClick={() => handleDelete(item.id)}>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => handleDelete(item.id)}>
                             <Trash2 size={16} />
                         </Button>
                     </div>
@@ -266,7 +267,7 @@ export const MenuManager: React.FC = () => {
             ))}
             
             {filteredItems.length === 0 && (
-                <div className="p-12 text-center text-gray-400">
+                <div className="p-12 text-center text-muted-foreground">
                     <p>Ешқандай тағам табылмады.</p>
                 </div>
             )}
