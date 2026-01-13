@@ -2,15 +2,20 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Order, OrderStatus } from '../../types';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
+import { useToast } from '../ui/Toast';
 import { Clock, Search, MoreHorizontal, Filter, Bell, Wifi } from 'lucide-react';
 import { useOrders } from '../../hooks/useOrders';
+import { getRelativeTimeKZ, formatKZTime } from '../../lib/timezone';
 
 export const Orders: React.FC = () => {
   // Use hook with isAdmin=true to fetch all orders
   const { orders, updateStatus, loading } = useOrders(true);
+  const toast = useToast();
   const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [newOrderAlert, setNewOrderAlert] = useState(false);
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const prevOrderCount = useRef(orders.length);
 
   // New order notification
@@ -31,11 +36,20 @@ export const Orders: React.FC = () => {
   }, [orders.length]);
 
   const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
+    setUpdatingOrderId(orderId);
     try {
         await updateStatus(orderId, newStatus);
+        const statusLabels: Record<string, string> = {
+          preparing: 'Дайындау басталды',
+          ready: 'Тапсырыс дайын',
+          served: 'Тапсырыс берілді'
+        };
+        toast.success(statusLabels[newStatus] || 'Күй өзгертілді');
     } catch (e) {
         console.error(e);
-        alert('Күйді өзгерту мүмкін болмады.');
+        toast.error('Күйді өзгерту мүмкін болмады.');
+    } finally {
+        setUpdatingOrderId(null);
     }
   };
 
@@ -178,9 +192,14 @@ export const Orders: React.FC = () => {
                                 </Badge>
                             </td>
                             <td className="px-6 py-4 text-gray-500 text-xs">
-                                <div className="flex items-center">
-                                    <Clock size={12} className="mr-1.5" />
-                                    {Math.floor((Date.now() - new Date(order.createdAt).getTime()) / 60000)}мин бұрын
+                                <div className="flex flex-col">
+                                    <div className="flex items-center">
+                                        <Clock size={12} className="mr-1.5" />
+                                        {formatKZTime(order.createdAt)}
+                                    </div>
+                                    <span className="text-gray-400 mt-0.5">
+                                        {getRelativeTimeKZ(order.createdAt)}
+                                    </span>
                                 </div>
                             </td>
                             <td className="px-6 py-4 text-right">

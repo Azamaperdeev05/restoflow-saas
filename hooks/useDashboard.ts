@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { getTodayStartKZ, getKZHour } from '../lib/timezone';
 
 interface DashboardStats {
   totalRevenue: number;
@@ -42,12 +43,11 @@ export function useDashboard() {
 
         const restaurantId = restaurant.id;
         
-        // Get today's date range (start of day to now)
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const todayISO = today.toISOString();
+        // Get today's date range in Kazakhstan timezone (UTC+5)
+        const todayStartUTC = getTodayStartKZ();
+        const todayISO = todayStartUTC.toISOString();
 
-        // 1. Total Revenue Today
+        // 1. Total Revenue Today (in KZ timezone)
         const { data: revenueData } = await supabase
           .from('orders')
           .select('total')
@@ -63,14 +63,14 @@ export function useDashboard() {
           .eq('restaurant_id', restaurantId)
           .in('status', ['pending', 'preparing']);
 
-        // 3. Total Guests Today (count of orders today)
+        // 3. Total Guests Today (count of orders today in KZ time)
         const { count: totalGuests } = await supabase
           .from('orders')
           .select('*', { count: 'exact', head: true })
           .eq('restaurant_id', restaurantId)
           .gte('created_at', todayISO);
 
-        // 4. Sales by Hour (today)
+        // 4. Sales by Hour (today, grouped by KZ local hour)
         const { data: ordersToday } = await supabase
           .from('orders')
           .select('total, created_at')
@@ -78,15 +78,16 @@ export function useDashboard() {
           .gte('created_at', todayISO)
           .order('created_at');
 
-        // Group by hour
+        // Group by Kazakhstan local hour
         const hourlyMap: Record<string, number> = {};
         for (let h = 8; h <= 23; h++) {
           hourlyMap[`${h}:00`] = 0;
         }
         
         ordersToday?.forEach(order => {
-          const hour = new Date(order.created_at).getHours();
-          const key = `${hour}:00`;
+          // Convert UTC to KZ hour
+          const kzHour = getKZHour(order.created_at);
+          const key = `${kzHour}:00`;
           if (hourlyMap[key] !== undefined) {
             hourlyMap[key] += Number(order.total);
           }
@@ -98,19 +99,8 @@ export function useDashboard() {
         }));
 
         // 5. Category Breakdown
-        const { data: orderItems } = await supabase
-          .from('order_items')
-          .select(`
-            quantity,
-            products (
-              category_id,
-              categories (name)
-            )
-          `)
-          .eq('orders.restaurant_id', restaurantId);
-
-        // Since the above query might not work with nested filtering,
-        // let's do it differently - get all order IDs for this restaurant first
+        // 5. Category Breakdown
+        // We fetch order IDs first to avoid complex join filtering issues
         const { data: restaurantOrders } = await supabase
           .from('orders')
           .select('id')
@@ -127,7 +117,7 @@ export function useDashboard() {
               category_id
             )
           `)
-          .in('order_id', orderIds.length > 0 ? orderIds : ['none']);
+          .in('order_id', orderIds.length > 0 ? orderIds : ['00000000-0000-0000-0000-000000000000']);
 
         // Get categories
         const { data: categoriesData } = await supabase

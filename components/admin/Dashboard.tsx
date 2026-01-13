@@ -1,16 +1,36 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   TrendingUp, 
   Users, 
   DollarSign, 
   Clock,
-  RefreshCw
+  RefreshCw,
+  QrCode
 } from 'lucide-react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, BarChart, Bar } from 'recharts';
 import { useDashboard } from '../../hooks/useDashboard';
+import { MultiTableQRGenerator } from '../ui/MenuQRCode';
+import { useAuth } from '../../contexts/AuthContext';
+import { supabase } from '../../lib/supabase';
 
 export const Dashboard: React.FC = () => {
   const { stats, loading } = useDashboard();
+  const { user } = useAuth();
+  const [restaurantSlug, setRestaurantSlug] = useState<string | null>(null);
+
+  // Fetch restaurant slug
+  useEffect(() => {
+    if (user) {
+      supabase
+        .from('restaurants')
+        .select('slug')
+        .eq('owner_id', user.id)
+        .single()
+        .then(({ data }) => {
+          if (data?.slug) setRestaurantSlug(data.slug);
+        });
+    }
+  }, [user]);
 
   const formatKZT = (val: number) => {
     if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M ₸`;
@@ -112,6 +132,20 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* QR Code Section */}
+      {restaurantSlug && (
+        <div className="bg-white rounded-xl shadow-sm border p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <QrCode className="text-primary" size={20} />
+            <h3 className="font-semibold">QR код генераторы</h3>
+          </div>
+          <p className="text-sm text-gray-500 mb-4">
+            Үстелдерге QR код қойыңыз. Қонақтар сканерлеп тікелей мәзірге өтеді.
+          </p>
+          <MultiTableQRGenerator slug={restaurantSlug} tableCount={20} />
+        </div>
+      )}
     </div>
   );
 };

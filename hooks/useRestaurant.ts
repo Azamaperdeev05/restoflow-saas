@@ -6,7 +6,9 @@ interface Restaurant {
   id: string;
   name: string;
   slug: string | null;
-  logo?: string;
+  logo?: string | null;
+  phone?: string | null;
+  service_fee: number;
 }
 
 export function useRestaurant(slug?: string) {
@@ -19,12 +21,13 @@ export function useRestaurant(slug?: string) {
       setLoading(true);
       try {
         let data = null;
+        const selectFields = 'id, name, slug, logo, phone, service_fee';
         
         // If slug is provided, fetch by slug (public menu)
         if (slug) {
           const res = await supabase
             .from('restaurants')
-            .select('id, name, slug')
+            .select(selectFields)
             .eq('slug', slug)
             .single();
           data = res.data;
@@ -33,7 +36,7 @@ export function useRestaurant(slug?: string) {
         else if (user) {
           const res = await supabase
             .from('restaurants')
-            .select('id, name, slug')
+            .select(selectFields)
             .eq('owner_id', user.id)
             .single();
           data = res.data;
@@ -43,10 +46,15 @@ export function useRestaurant(slug?: string) {
         if (!data && !slug) {
           const res = await supabase
             .from('restaurants')
-            .select('id, name, slug')
+            .select(selectFields)
             .limit(1)
             .single();
           data = res.data;
+        }
+
+        // Ensure service_fee has a default
+        if (data && data.service_fee === null) {
+          data.service_fee = 10;
         }
 
         setRestaurant(data);

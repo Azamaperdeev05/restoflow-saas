@@ -5,6 +5,8 @@ import { Input } from '../ui/Input';
 import { Badge } from '../ui/Badge';
 import { Modal } from '../ui/Modal';
 import { Textarea } from '../ui/Textarea';
+import { EmptyState, ButtonSpinner } from '../ui/EmptyState';
+import { useToast } from '../ui/Toast';
 import { Edit2, Trash2, Plus, Search, Image as ImageIcon, Upload, X } from 'lucide-react';
 import { useMenu } from '../../hooks/useMenu';
 import { uploadProductImage } from '../../lib/storage';
@@ -14,14 +16,16 @@ import { supabase } from '../../lib/supabase';
 export const MenuManager: React.FC = () => {
   const { items, categories, loading, addItem, updateItem, deleteItem, refresh } = useMenu();
   const { user } = useAuth();
+  const toast = useToast();
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState('all');
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
 
-  // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [priceError, setPriceError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Form State
@@ -71,25 +75,63 @@ export const MenuManager: React.FC = () => {
       setFormData({ ...formData, image: imageUrl });
     } catch (err) {
       console.error(err);
-      alert('Суретті жүктеу сәтсіз аяқталды.');
+      toast.error('Суретті жүктеу сәтсіз аяқталды.');
     } finally {
       setIsUploading(false);
     }
   };
 
-  const handleSave = async () => {
-    if (!formData.name || !formData.price || !formData.categoryId) return;
+  // Validate price
+  const validatePrice = (price: number | undefined): string | null => {
+    if (price === undefined || price === null) {
+      return 'Бағаны енгізіңіз';
+    }
+    if (isNaN(price)) {
+      return 'Бағасы сан болуы керек';
+    }
+    if (price < 0) {
+      return 'Бағасы теріс болмауы керек';
+    }
+    return null;
+  };
 
+  const handleSave = async () => {
+    // Reset error
+    setPriceError(null);
+
+    // Validate required fields
+    if (!formData.name?.trim()) {
+      toast.warning('Тағам атауын енгізіңіз');
+      return;
+    }
+
+    // Validate price
+    const priceValidationError = validatePrice(formData.price);
+    if (priceValidationError) {
+      setPriceError(priceValidationError);
+      return;
+    }
+
+    if (!formData.categoryId) {
+      toast.warning('Санатты таңдаңыз');
+      return;
+    }
+
+    setIsSaving(true);
     try {
       if (editingItem) {
         await updateItem(editingItem.id, formData);
+        toast.success('Тағам жаңартылды');
       } else {
         await addItem(formData as Omit<MenuItem, 'id'>);
+        toast.success('Тағам қосылды');
       }
       setIsModalOpen(false);
     } catch (e) {
       console.error(e);
-      alert('Қате! Сақталмады.');
+      toast.error('Қате! Сақталмады.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -97,9 +139,10 @@ export const MenuManager: React.FC = () => {
     if (confirm('Бұл тағамды өшіргіңіз келе ме?')) {
       try {
         await deleteItem(id);
+        toast.success('Тағам өшірілді');
       } catch (e) {
         console.error(e);
-        alert('Қате! Өшірілмеді.');
+        toast.error('Қате! Өшірілмеді.');
       }
     }
   };
@@ -250,13 +293,24 @@ export const MenuManager: React.FC = () => {
               value={formData.name}
               onChange={(e) => setFormData({...formData, name: e.target.value})}
             />
-             <Input 
-              label="Бағасы (₸)" 
-              type="number"
-              placeholder="0"
-              value={formData.price}
-              onChange={(e) => setFormData({...formData, price: Number(e.target.value)})}
-            />
+             <div className="space-y-1">
+               <Input 
+                label="Бағасы (₸)" 
+                type="number"
+                placeholder="0"
+                min="0"
+                value={formData.price}
+                onChange={(e) => {
+                  const value = Number(e.target.value);
+                  setFormData({...formData, price: value});
+                  // Clear error when user types
+                  if (priceError) setPriceError(null);
+                }}
+              />
+              {priceError && (
+                <p className="text-sm text-red-500 mt-1">{priceError}</p>
+              )}
+            </div>
           </div>
           
           <div className="space-y-1">

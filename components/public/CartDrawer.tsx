@@ -9,6 +9,7 @@ interface CartDrawerProps {
   cart: CartItem[];
   updateQuantity: (itemId: string, delta: number) => void;
   onCheckout: () => void;
+  serviceFeePercent?: number; // From restaurant settings
 }
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({ 
@@ -16,10 +17,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onClose, 
   cart, 
   updateQuantity,
-  onCheckout 
+  onCheckout,
+  serviceFeePercent = 10 // Default 10%
 }) => {
   const total = cart.reduce((acc, item) => acc + (item.menuItem.price * item.quantity), 0);
-  const serviceFee = total * 0.1; // 10% Service Charge common in KZ
+  const serviceFee = total * (serviceFeePercent / 100);
   const finalTotal = total + serviceFee;
 
   // Helper for KZT formatting
@@ -100,10 +102,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <span>Тауарлар құны</span>
                 <span className="font-medium">{formatPrice(total)}</span>
               </div>
-              <div className="flex justify-between text-gray-600">
-                <span>Қызмет көрсету (10%)</span>
-                <span className="font-medium">{formatPrice(serviceFee)}</span>
-              </div>
+              {serviceFeePercent > 0 && (
+                <div className="flex justify-between text-gray-600">
+                  <span>Қызмет көрсету ({serviceFeePercent}%)</span>
+                  <span className="font-medium">{formatPrice(serviceFee)}</span>
+                </div>
+              )}
               <div className="border-t border-dashed border-gray-300 my-2"></div>
               <div className="flex justify-between items-end">
                 <span className="font-bold text-lg text-slate-900">Жалпы</span>

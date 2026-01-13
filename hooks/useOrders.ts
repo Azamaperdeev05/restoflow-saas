@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { Order, OrderItem, OrderStatus, CartItem } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 
-export function useOrders(isAdmin: boolean = false) {
+export function useOrders(isAdmin: boolean = false, slug?: string) {
   const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -12,6 +12,15 @@ export function useOrders(isAdmin: boolean = false) {
   // Helper to get restaurant ID
   const fetchRestaurantId = async () => {
     if (restaurantId) return restaurantId;
+    
+    // If slug is provided (public menu)
+    if (slug) {
+      const { data } = await supabase.from('restaurants').select('id').eq('slug', slug).single();
+      if (data) {
+        setRestaurantId(data.id);
+        return data.id;
+      }
+    }
     
     // If admin, strict check
     if (user) {

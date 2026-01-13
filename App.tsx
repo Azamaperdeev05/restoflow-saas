@@ -7,11 +7,14 @@ import { Dashboard } from './components/admin/Dashboard';
 import { Orders } from './components/admin/Orders';
 import { MenuManager } from './components/admin/MenuManager';
 import { Categories } from './components/admin/Categories';
+import { Settings } from './components/admin/Settings';
 import { LoginPage } from './components/admin/LoginPage';
 import { OnboardingWizard } from './components/admin/OnboardingWizard';
+import { useToast } from './components/ui/Toast';
 import { MenuItem, CartItem, ViewState } from './types';
 import { useAuth } from './contexts/AuthContext';
 import { useOrders } from './hooks/useOrders';
+import { useRestaurant } from './hooks/useRestaurant';
 import { supabase } from './lib/supabase';
 
 // Route types
@@ -54,13 +57,17 @@ export default function App() {
   
   // Auth State
   const { user, loading: authLoading, signOut } = useAuth();
+  const toast = useToast();
 
   // Onboarding state
   const [hasRestaurant, setHasRestaurant] = useState<boolean | null>(null);
   const [restaurantSlug, setRestaurantSlug] = useState<string | null>(null);
 
-  // Orders Hook (only for menu)
-  const { createOrder } = useOrders(false);
+  // Orders Hook (only for menu) - pass slug for public menu
+  const { createOrder } = useOrders(false, routeInfo.slug);
+
+  // Restaurant data for public menu (service fee)
+  const { restaurant: publicRestaurant } = useRestaurant(routeInfo.slug);
 
   // Cart State (for public menu)
   const [tableNumber, setTableNumber] = useState<string>('1');
@@ -143,13 +150,16 @@ export default function App() {
     
     try {
       const total = cart.reduce((acc, item) => acc + (item.menuItem.price * item.quantity), 0);
+      
+
+      
       await createOrder(cart, tableNumber, total);
       setCart([]);
       setIsCartOpen(false);
-      alert("Тапсырыс қабылданды! Асхана дайындауды бастады.");
+      toast.success('Тапсырыс қабылданды! Асхана дайындауды бастады.');
     } catch (e) {
       console.error(e);
-      alert("Қате! Тапсырысты жіберу мүмкін болмады.");
+      toast.error('Қате! Тапсырысты жіберу мүмкін болмады.');
     }
   };
 
@@ -199,6 +209,7 @@ export default function App() {
           cart={cart}
           updateQuantity={updateQuantity}
           onCheckout={clearCart}
+          serviceFeePercent={publicRestaurant?.service_fee ?? 10}
         />
       </PublicLayout>
     );
@@ -238,7 +249,8 @@ export default function App() {
         case 'admin-orders': return <Orders />;
         case 'admin-menu': return <MenuManager />;
         case 'admin-categories': return <Categories />;
-        default: return <div className="p-12 text-center text-gray-500">Баптаулар беті</div>;
+        case 'admin-settings': return <Settings />;
+        default: return <Dashboard />;
       }
     };
 

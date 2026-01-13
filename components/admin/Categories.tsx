@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { useToast } from '../ui/Toast';
 import { Plus, Edit2, Trash2, FolderOpen } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -9,6 +10,7 @@ import { Category } from '../../types';
 
 export const Categories: React.FC = () => {
   const { user } = useAuth();
+  const toast = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
@@ -104,9 +106,10 @@ export const Categories: React.FC = () => {
       setIsModalOpen(false);
       setCategoryName('');
       setEditingCategory(null);
+      toast.success(editingCategory ? 'Санат жаңартылды' : 'Санат қосылды');
     } catch (err) {
       console.error('Error saving category:', err);
-      alert('Қате! Санатты сақтау мүмкін болмады.');
+      toast.error('Қате! Санатты сақтау мүмкін болмады.');
     } finally {
       setSaving(false);
     }
@@ -125,9 +128,10 @@ export const Categories: React.FC = () => {
 
       if (error) throw error;
       await refreshCategories();
+      toast.success('Санат өшірілді');
     } catch (err) {
       console.error('Error deleting category:', err);
-      alert('Қате! Санатты өшіру мүмкін болмады.');
+      toast.error('Қате! Санатты өшіру мүмкін болмады.');
     }
   };
 
