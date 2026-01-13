@@ -8,6 +8,7 @@ import { useAuth } from './contexts/AuthContext';
 import { useOrders } from './hooks/useOrders';
 import { useRestaurant } from './hooks/useRestaurant';
 import { supabase } from './lib/supabase';
+import { OnboardingProvider } from './hooks/useOnboarding';
 
 // Lazy load Admin components - only downloaded when admin route is accessed
 const AdminLayout = lazy(() => import('./components/layout/AdminLayout').then(m => ({ default: m.AdminLayout })));
@@ -263,14 +264,16 @@ export default function App() {
 
     return (
       <Suspense fallback={AdminFallback}>
-        <AdminLayout 
-          currentView={currentView} 
-          onNavigate={setCurrentView}
-          onLogout={handleLogout}
-          restaurantSlug={restaurantSlug}
-        >
-          {renderAdminContent()}
-        </AdminLayout>
+        <OnboardingProvider>
+          <AdminLayout 
+            currentView={currentView} 
+            onNavigate={setCurrentView}
+            onLogout={handleLogout}
+            restaurantSlug={restaurantSlug}
+          >
+            {renderAdminContent()}
+          </AdminLayout>
+        </OnboardingProvider>
       </Suspense>
     );
   }

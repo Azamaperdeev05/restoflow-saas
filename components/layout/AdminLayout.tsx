@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { ViewState } from '../../types';
-import { LayoutDashboard, ShoppingBag, UtensilsCrossed, Settings, LogOut, Menu as MenuIcon, X, FolderOpen, ExternalLink } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, UtensilsCrossed, Settings, LogOut, Menu as MenuIcon, X, FolderOpen, ExternalLink, HelpCircle } from 'lucide-react';
+import { useOnboarding } from '../../hooks/useOnboarding';
+import { OnboardingIntroModal } from '../ui/OnboardingIntroModal';
+import { OnboardingTour } from '../ui/OnboardingTour';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -10,8 +13,31 @@ interface AdminLayoutProps {
   restaurantSlug?: string | null;
 }
 
+// Map nav item IDs to tour target IDs
+const tourTargetMap: Record<string, string> = {
+  'admin-dashboard': 'dashboard',
+  'admin-orders': 'orders',
+  'admin-menu': 'menu',
+  'admin-categories': 'categories',
+  'admin-settings': 'settings',
+};
+
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView, onNavigate, onLogout, restaurantSlug }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  
+  const {
+    state: onboardingState,
+    currentStep,
+    steps,
+    showIntroModal,
+    startTour,
+    skipOnboarding,
+    nextStep,
+    prevStep,
+    exitTour,
+    completeTour,
+    resetOnboarding
+  } = useOnboarding();
 
   const navItems = [
     { id: 'admin-dashboard', label: 'Бақылау тақтасы', icon: LayoutDashboard },
@@ -22,6 +48,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
   ];
 
   const publicMenuUrl = restaurantSlug ? `/menu/${restaurantSlug}?table=1` : null;
+
+  const isOnboardingActive = onboardingState === 'in_progress';
 
   return (
     <div className="min-h-screen bg-gray-100 flex">
@@ -56,6 +84,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
             {navItems.map((item) => (
               <button
                 key={item.id}
+                data-tour={tourTargetMap[item.id]}
                 onClick={() => {
                   onNavigate(item.id as ViewState);
                   setIsMobileMenuOpen(false);
@@ -78,6 +107,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
                   href={publicMenuUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-tour="public-link"
                   className="w-full flex items-center space-x-3 px-4 py-2.5 rounded-md text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 >
                   <ExternalLink size={18} />
@@ -87,7 +117,19 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
             )}
           </nav>
 
-          <div className="p-4 border-t border-border">
+          {/* Footer with logout and help */}
+          <div className="p-4 border-t border-border space-y-1">
+            {/* Manual restart onboarding button */}
+            {(onboardingState === 'completed' || onboardingState === 'skipped') && (
+              <button 
+                onClick={resetOnboarding}
+                className="w-full flex items-center space-x-3 px-4 py-2 rounded-md text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              >
+                <HelpCircle size={18} />
+                <span>Платформамен танысу</span>
+              </button>
+            )}
+            
             <button 
               onClick={onLogout}
               className="w-full flex items-center space-x-3 px-4 py-2.5 rounded-md text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
@@ -106,13 +148,31 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
         </div>
       </main>
       
-      {/* Overlay */}
+      {/* Overlay for mobile menu */}
       {isMobileMenuOpen && (
         <div 
           className="fixed inset-0 bg-background/80 backdrop-blur-sm z-30 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
+
+      {/* Onboarding Intro Modal */}
+      <OnboardingIntroModal
+        isOpen={showIntroModal}
+        onStart={startTour}
+        onSkip={skipOnboarding}
+      />
+
+      {/* Onboarding Tour */}
+      <OnboardingTour
+        steps={steps}
+        currentStep={currentStep}
+        isActive={isOnboardingActive}
+        onNext={nextStep}
+        onPrev={prevStep}
+        onExit={exitTour}
+        onComplete={completeTour}
+      />
     </div>
   );
 };
