@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS categories (
 CREATE TABLE IF NOT EXISTS products (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   restaurant_id UUID REFERENCES restaurants(id) ON DELETE CASCADE NOT NULL,
-  category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
+  category_id UUID REFERENCES categories(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   description TEXT,
   price DECIMAL(10, 2) NOT NULL CHECK (price >= 0),
@@ -360,6 +360,15 @@ CREATE POLICY "order_items_select_owner" ON order_items FOR SELECT TO authentica
 
 -- 4.6 PLANS
 CREATE POLICY "plans_select_public" ON subscription_plans FOR SELECT USING (true);
+
+-- ==============================================================================
+-- 9. FINAL SEQUENCE PERMISSIONS (CRITICAL FIX)
+-- ==============================================================================
+-- Must be run AFTER creating tables with SERIAL columns
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO authenticated;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
+-- End of File
 
 -- 4.7 SUBSCRIPTIONS
 -- Owner View

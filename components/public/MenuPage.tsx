@@ -104,7 +104,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({ cart, addToCart, openCart, t
             <div className="flex items-center space-x-3">
               <div className="w-11 h-11 sm:w-12 sm:h-12 bg-gradient-to-br from-primary to-orange-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-orange-200 overflow-hidden flex-shrink-0">
                 {restaurant?.logoUrl ? (
-                  <img src={restaurant.logoUrl} alt={restaurant.name} className="w-full h-full object-cover" />
+                  <img src={restaurant.logoUrl} alt={restaurant.name} className="w-full h-full object-cover mix-blend-multiply" />
                 ) : (
                   logoLetter
                 )}
@@ -188,7 +188,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({ cart, addToCart, openCart, t
                   <img 
                     src={item.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&h=200&fit=crop'} 
                     alt={item.name} 
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover mix-blend-multiply"
                     loading="lazy"
                   />
                   {!item.isAvailable && (
