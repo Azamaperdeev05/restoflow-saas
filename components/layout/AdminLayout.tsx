@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { ViewState } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
 import { 
-  Menu as MenuIcon, X, LayoutDashboard, ShoppingBag, UtensilsCrossed, Settings, LogOut, FolderOpen, ExternalLink, HelpCircle, Activity
+  Menu as MenuIcon, X, LayoutDashboard, ShoppingBag, UtensilsCrossed, Settings, LogOut, FolderOpen, ExternalLink, HelpCircle, Activity, Crown
 } from 'lucide-react';
 
 import { useOnboarding } from '../../hooks/useOnboarding';
@@ -41,6 +42,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
     completeTour,
     resetOnboarding
   } = useOnboarding();
+  const { user } = useAuth();
+  const isAdmin = user?.email === 'azamaperdeev05@gmail.com' || user?.email === 'admin@restoflow.com';
 
   const navItems = [
     { id: 'admin-dashboard', label: 'Бақылау тақтасы', icon: LayoutDashboard },
@@ -49,6 +52,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
     { id: 'admin-categories', label: 'Санаттар', icon: FolderOpen },
     { id: 'admin-settings', label: 'Баптаулар', icon: Settings },
     { id: 'admin-health', label: 'Жүйе жағдайы', icon: Activity },
+    ...(isAdmin ? [{ id: 'admin-upgrades', label: 'Requests (Super)', icon: Crown }] : []),
   ];
 
 
