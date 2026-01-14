@@ -22,6 +22,7 @@ const Categories = lazy(() => import('./components/admin/Categories').then(m => 
 const Settings = lazy(() => import('./components/admin/Settings').then(m => ({ default: m.Settings })));
 const LoginPage = lazy(() => import('./components/admin/LoginPage').then(m => ({ default: m.LoginPage })));
 const OnboardingWizard = lazy(() => import('./components/admin/OnboardingWizard').then(m => ({ default: m.OnboardingWizard })));
+const QRGenerator = lazy(() => import('./components/admin/QRGenerator').then(m => ({ default: m.default })));
 
 // Route types
 type AppRoute = 'login' | 'admin' | 'menu' | 'onboarding';
@@ -274,6 +275,7 @@ export default function App() {
         case 'admin-settings': return <Settings />;
         case 'admin-health': return <SystemHealth />;
         case 'admin-upgrades': return <UpgradeRequests />;
+        case 'admin-qr': return <QRGenerator slug={restaurantSlug || ''} />;
         default: return <Dashboard />;
       }
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ViewState } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import { 
-  Menu as MenuIcon, X, LayoutDashboard, ShoppingBag, UtensilsCrossed, Settings, LogOut, FolderOpen, ExternalLink, HelpCircle, Activity, Crown
+  Menu as MenuIcon, X, LayoutDashboard, ShoppingBag, UtensilsCrossed, Settings, LogOut, FolderOpen, ExternalLink, HelpCircle, Activity, Crown, QrCode
 } from 'lucide-react';
 
 import { useOnboarding } from '../../hooks/useOnboarding';
@@ -50,6 +50,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
     { id: 'admin-orders', label: 'Тапсырыстар', icon: ShoppingBag },
     { id: 'admin-menu', label: 'Мәзір', icon: UtensilsCrossed },
     { id: 'admin-categories', label: 'Санаттар', icon: FolderOpen },
+    { id: 'admin-qr', label: 'QR код', icon: QrCode },
     { id: 'admin-settings', label: 'Баптаулар', icon: Settings },
     { id: 'admin-health', label: 'Жүйе жағдайы', icon: Activity },
     ...(isAdmin ? [{ id: 'admin-upgrades', label: 'Requests (Super)', icon: Crown }] : []),

@@ -34,4 +34,4 @@ export interface CartItem extends OrderItem {
   id: string; // unique id for cart entry
 }
 
-export type ViewState = 'public-menu' | 'admin-dashboard' | 'admin-orders' | 'admin-menu' | 'admin-categories' | 'admin-settings';
+export type ViewState = 'public-menu' | 'admin-dashboard' | 'admin-orders' | 'admin-menu' | 'admin-categories' | 'admin-settings' | 'admin-qr' | 'admin-health' | 'admin-upgrades';
