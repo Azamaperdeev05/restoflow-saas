@@ -50,6 +50,41 @@ const AnimatedNumber: React.FC<{ value: number; formatFn?: (n: number) => string
   return <span className="tabular-nums">{formatFn(displayValue)}</span>;
 };
 
+// Stats Card interface
+interface StatsCardProps {
+  title: string;
+  value: number;
+  icon: React.ElementType;
+  description: string;
+  formatFn?: (n: number) => string;
+  highlight?: boolean;
+}
+
+// Stats Card with animated value
+const StatsCard: React.FC<StatsCardProps> = ({ 
+  title, 
+  value, 
+  icon: Icon, 
+  description,
+  formatFn = (n: number) => String(n),
+  highlight = false
+}) => (
+  <div className={`bg-white p-4 sm:p-5 rounded-xl border shadow-sm flex flex-col justify-between hover:shadow-md transition-all duration-200 ${
+    highlight ? 'border-primary/30 ring-2 ring-primary/10' : 'border-gray-100'
+  }`}>
+    <div className="flex justify-between items-start mb-2">
+      <p className="text-xs sm:text-sm font-medium text-gray-500 line-clamp-1">{title}</p>
+      <Icon size={16} className={`flex-shrink-0 ml-2 ${highlight ? 'text-primary' : 'text-gray-400'}`} />
+    </div>
+    <div>
+      <h3 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+        <AnimatedNumber value={value} formatFn={formatFn} />
+      </h3>
+      <p className="text-[10px] sm:text-xs text-gray-400 mt-1">{description}</p>
+    </div>
+  </div>
+);
+
 // Skeleton for initial load
 const DashboardSkeleton: React.FC = () => (
   <div className="space-y-6 sm:space-y-8 animate-pulse">
@@ -199,39 +234,8 @@ export const Dashboard: React.FC = () => {
               </BarChart>
             </ResponsiveContainer>
           </div>
+        </div>
       </div>
     </div>
   );
 };
-
-// Stats Card with animated value
-const StatsCard = ({ 
-  title, 
-  value, 
-  icon: Icon, 
-  description,
-  formatFn = (n: number) => String(n),
-  highlight = false
-}: { 
-  title: string; 
-  value: number; 
-  icon: React.ElementType; 
-  description: string;
-  formatFn?: (n: number) => string;
-  highlight?: boolean;
-}) => (
-  <div className={`bg-white p-4 sm:p-5 rounded-xl border shadow-sm flex flex-col justify-between hover:shadow-md transition-all duration-200 ${
-    highlight ? 'border-primary/30 ring-2 ring-primary/10' : 'border-gray-100'
-  }`}>
-    <div className="flex justify-between items-start mb-2">
-      <p className="text-xs sm:text-sm font-medium text-gray-500 line-clamp-1">{title}</p>
-      <Icon size={16} className={`flex-shrink-0 ml-2 ${highlight ? 'text-primary' : 'text-gray-400'}`} />
-    </div>
-    <div>
-      <h3 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
-        <AnimatedNumber value={value} formatFn={formatFn} />
-      </h3>
-      <p className="text-[10px] sm:text-xs text-gray-400 mt-1">{description}</p>
-    </div>
-  </div>
-);
