@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect } from "react";
 
 interface SEOProps {
   title: string;
@@ -9,23 +9,36 @@ export const SEO = ({ title, description }: SEOProps) => {
   useEffect(() => {
     // Save original title
     const originalTitle = document.title;
-    
+
     // Update title
     document.title = title;
 
     // Update meta description
-    if (description) {
-      const metaDesc = document.querySelector('meta[name="description"]');
-      if (metaDesc) {
-        metaDesc.setAttribute('content', description);
+    // Update meta description
+    const updateMeta = (name: string, content: string, property = false) => {
+      const selector = property
+        ? `meta[property="${name}"]`
+        : `meta[name="${name}"]`;
+      let meta = document.querySelector(selector);
+      if (meta) {
+        meta.setAttribute("content", content);
       } else {
-        // Create if doesn't exist
-        const meta = document.createElement('meta');
-        meta.name = 'description';
-        meta.content = description;
+        meta = document.createElement("meta");
+        if (property) meta.setAttribute("property", name);
+        else meta.setAttribute("name", name);
+        meta.setAttribute("content", content);
         document.head.appendChild(meta);
       }
+    };
+
+    if (description) {
+      updateMeta("description", description);
+      updateMeta("og:description", description, true);
+      updateMeta("twitter:description", description, true);
     }
+
+    updateMeta("og:title", title, true);
+    updateMeta("twitter:title", title, true);
 
     return () => {
       // Restore original title on unmount (optional, but good practice)
