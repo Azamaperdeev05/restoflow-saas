@@ -133,6 +133,17 @@ CREATE TABLE IF NOT EXISTS alert_history (
   sent_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 2.10 WAITER CALLS
+CREATE TABLE IF NOT EXISTS waiter_calls (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  restaurant_id UUID REFERENCES restaurants(id) ON DELETE CASCADE NOT NULL,
+  table_number TEXT NOT NULL,
+  guest_id TEXT,
+  status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'acknowledged')),
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- ==============================================================================
 -- 3. FUNCTIONS & TRIGGERS
 -- ==============================================================================
@@ -197,6 +208,7 @@ CREATE TRIGGER update_restaurants_modtime BEFORE UPDATE ON restaurants FOR EACH 
 CREATE TRIGGER update_categories_modtime BEFORE UPDATE ON categories FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_products_modtime BEFORE UPDATE ON products FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_subscriptions_modtime BEFORE UPDATE ON subscriptions FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_waiter_calls_modtime BEFORE UPDATE ON waiter_calls FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- Slugs
 CREATE OR REPLACE FUNCTION trigger_generate_slug()
@@ -322,6 +334,8 @@ GRANT UPDATE (upgrade_requested_at, requested_plan_code) ON subscriptions TO aut
 
 GRANT ALL ON activity_logs TO authenticated;
 GRANT ALL ON alert_history TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON waiter_calls TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON waiter_calls TO anon;
 
 ALTER TABLE restaurants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
@@ -332,6 +346,7 @@ ALTER TABLE subscription_plans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE activity_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE alert_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE waiter_calls ENABLE ROW LEVEL SECURITY;
 
 -- 4.1 RESTAURANTS
 CREATE POLICY "restaurants_select_public" ON restaurants FOR SELECT USING (true);
@@ -404,6 +419,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(restaurant_id, create
 CREATE INDEX IF NOT EXISTS idx_logs_search ON activity_logs(restaurant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_subscriptions_restaurant ON subscriptions(restaurant_id);
 CREATE INDEX IF NOT EXISTS idx_alert_history_ref ON alert_history(alert_type, reference_id);
+CREATE INDEX IF NOT EXISTS idx_waiter_calls_restaurant ON waiter_calls(restaurant_id, status);
 
 -- ==============================================================================
 -- 6. INITIAL DATA SEEDING
@@ -419,5 +435,13 @@ SET
   max_products = EXCLUDED.max_products,
   max_orders_per_month = EXCLUDED.max_orders_per_month,
   features = EXCLUDED.features;
+
+-- 4.9 WAITER CALLS
+CREATE POLICY "waiter_calls_insert_anyone" ON waiter_calls FOR INSERT TO anon, authenticated WITH CHECK (true);
+CREATE POLICY "waiter_calls_select_public" ON waiter_calls FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "waiter_calls_delete_anyone" ON waiter_calls FOR DELETE TO anon, authenticated USING (true);
+CREATE POLICY "waiter_calls_all_owner" ON waiter_calls FOR ALL TO authenticated USING (
+    EXISTS (SELECT 1 FROM restaurants WHERE restaurants.id = waiter_calls.restaurant_id AND restaurants.owner_id = auth.uid())
+);
 
 -- End of File

@@ -185,7 +185,7 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({
           {/* ═══════════ RIGHT: QR PREVIEW ═══════════ */}
           <div className="lg:col-span-3">
             {/* QR Frame Card */}
-            <div className="bg-white rounded-3xl border border-gray-100 shadow-lg shadow-gray-100/50 p-6 sm:p-8 print:shadow-none print:border-2 print:border-gray-900">
+            <div className="print-area bg-white rounded-3xl border border-gray-100 shadow-lg shadow-gray-100/50 p-6 sm:p-8 print:shadow-none print:border-2 print:border-gray-900">
               
               {/* Restaurant Badge */}
               {restaurant?.name && (
@@ -346,15 +346,46 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({
       {/* ═══════════════════ PRINT STYLES ═══════════════════ */}
       <style>{`
         @media print {
-          body * {
-            visibility: hidden;
+          /* Hide everything first */
+          body > *:not(.print-container) {
+            display: none !important;
           }
-          .print\\:block,
-          .print\\:block * {
-            visibility: visible;
+          
+          /* Reset visibility for print area */
+          .print-area,
+          .print-area * {
+            visibility: visible !important;
           }
+          
+          /* Hide non-essential elements */
+          nav, aside, header, footer,
+          button:not(.print-ignore),
+          .lg\\:hidden,
+          .fixed,
+          .sticky {
+            display: none !important;
+          }
+          
+          /* Show the main content */
+          .print-area {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            padding: 20mm !important;
+            background: white !important;
+          }
+          
+          /* QR code styling */
+          canvas {
+            display: block !important;
+            margin: 0 auto !important;
+            max-width: 250px !important;
+          }
+          
           @page {
-            margin: 2cm;
+            margin: 15mm;
+            size: A4;
           }
         }
       `}</style>

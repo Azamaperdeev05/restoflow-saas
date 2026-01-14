@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { NavLink } from 'react-router-dom';
 import { ViewState } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import { 
@@ -46,14 +47,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
   const isAdmin = user?.email === 'azamaperdeev05@gmail.com' || user?.email === 'admin@restoflow.com';
 
   const navItems = [
-    { id: 'admin-dashboard', label: 'Бақылау тақтасы', icon: LayoutDashboard },
-    { id: 'admin-orders', label: 'Тапсырыстар', icon: ShoppingBag },
-    { id: 'admin-menu', label: 'Мәзір', icon: UtensilsCrossed },
-    { id: 'admin-categories', label: 'Санаттар', icon: FolderOpen },
-    { id: 'admin-qr', label: 'QR код', icon: QrCode },
-    { id: 'admin-settings', label: 'Баптаулар', icon: Settings },
-    { id: 'admin-health', label: 'Жүйе жағдайы', icon: Activity },
-    ...(isAdmin ? [{ id: 'admin-upgrades', label: 'Requests (Super)', icon: Crown }] : []),
+    { id: 'admin-dashboard', label: 'Бақылау тақтасы', icon: LayoutDashboard, path: '/admin' },
+    { id: 'admin-orders', label: 'Тапсырыстар', icon: ShoppingBag, path: '/admin/orders' },
+    { id: 'admin-menu', label: 'Мәзір', icon: UtensilsCrossed, path: '/admin/menu' },
+    { id: 'admin-categories', label: 'Санаттар', icon: FolderOpen, path: '/admin/categories' },
+    { id: 'admin-qr', label: 'QR код', icon: QrCode, path: '/admin/qr' },
+    { id: 'admin-settings', label: 'Баптаулар', icon: Settings, path: '/admin/settings' },
+    { id: 'admin-health', label: 'Жүйе жағдайы', icon: Activity, path: '/admin/health' },
+    ...(isAdmin ? [{ id: 'admin-upgrades', label: 'Requests (Super)', icon: Crown, path: '/admin/upgrades' }] : []),
   ];
 
 
@@ -97,22 +98,22 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
           <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
             <p className="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Басқару</p>
             {navItems.map((item) => (
-              <button
+              <NavLink
                 key={item.id}
+                to={item.path}
                 data-tour={tourTargetMap[item.id]}
-                onClick={() => {
-                  onNavigate(item.id as ViewState);
-                  setIsMobileMenuOpen(false);
-                }}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
-                  currentView === item.id 
+                onClick={() => setIsMobileMenuOpen(false)}
+                end={item.path === '/admin'}
+                className={({ isActive }) => `
+                  w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 
+                  ${isActive 
                     ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-200/50' 
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                }`}
+                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}
+                `}
               >
                 <item.icon size={20} />
                 <span>{item.label}</span>
-              </button>
+              </NavLink>
             ))}
 
             {/* Public Menu Link */}

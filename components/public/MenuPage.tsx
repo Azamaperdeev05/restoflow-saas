@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { MenuItem, CartItem } from '../../types';
-import { Search, Info, Plus } from 'lucide-react';
+import { Search, Info, Plus, Bell, Clock, CheckCircle, XCircle } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { useMenu } from '../../hooks/useMenu';
 import { useRestaurant } from '../../hooks/useRestaurant';
+import { useGuestTracking, orderStatusLabels, orderStatusColors } from '../../hooks/useGuestTracking';
 
 import { SEO } from '../ui/SEO';
 
@@ -21,6 +22,29 @@ export const MenuPage: React.FC<MenuPageProps> = ({ cart, addToCart, openCart, t
   const { restaurant } = useRestaurant(restaurantSlug);
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showWaiterModal, setShowWaiterModal] = useState(false);
+  const [waiterCallLoading, setWaiterCallLoading] = useState(false);
+  
+  // Guest tracking - saves device ID and tracks orders
+  const { 
+    currentOrder, 
+    activeWaiterCall, 
+    callWaiter, 
+    cancelWaiterCall 
+  } = useGuestTracking(restaurant?.id, tableNumber);
+
+  // Handle waiter call
+  const handleCallWaiter = async () => {
+    if (activeWaiterCall) {
+      await cancelWaiterCall();
+    } else {
+      setWaiterCallLoading(true);
+      await callWaiter();
+      setWaiterCallLoading(false);
+      setShowWaiterModal(true);
+      setTimeout(() => setShowWaiterModal(false), 3000);
+    }
+  };
   
   const filteredItems = useMemo(() => {
     let items = menuItems;
@@ -114,10 +138,34 @@ export const MenuPage: React.FC<MenuPageProps> = ({ cart, addToCart, openCart, t
                 <p className="text-xs sm:text-sm text-gray-500 font-medium">Үстел #{tableNumber}</p>
               </div>
             </div>
-            <button className="p-2.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600 rounded-full transition-colors flex-shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center">
-              <Info size={20} />
+            
+            {/* Call Waiter Button */}
+            <button 
+              onClick={handleCallWaiter}
+              disabled={waiterCallLoading}
+              className={`relative p-2.5 rounded-full transition-all flex-shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center ${
+                activeWaiterCall 
+                  ? 'bg-orange-500 text-white animate-pulse' 
+                  : 'text-gray-600 hover:bg-orange-50 hover:text-orange-500'
+              }`}
+            >
+              <Bell size={20} />
+              {activeWaiterCall && (
+                <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white" />
+              )}
             </button>
           </div>
+
+          {/* Order Status Bar - shows when there's an active order */}
+          {currentOrder && (
+            <div className="px-4 sm:px-6 pb-2">
+              <div className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium ${orderStatusColors[currentOrder.status] || 'bg-gray-100 text-gray-600'}`}>
+                {currentOrder.status === 'pending' && <Clock size={16} />}
+                {currentOrder.status === 'ready' && <CheckCircle size={16} className="text-green-600" />}
+                <span>Тапсырыс: {orderStatusLabels[currentOrder.status] || currentOrder.status}</span>
+              </div>
+            </div>
+          )}
 
           {/* Search */}
           <div className="px-4 sm:px-6 pb-3">
@@ -230,6 +278,20 @@ export const MenuPage: React.FC<MenuPageProps> = ({ cart, addToCart, openCart, t
           )}
         </div>
       </main>
+
+      {/* Waiter Call Confirmation Modal */}
+      {showWaiterModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowWaiterModal(false)} />
+          <div className="relative bg-white rounded-2xl p-6 shadow-2xl text-center max-w-xs w-full animate-in zoom-in-95 duration-200">
+            <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Bell size={32} className="text-orange-500" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Даяшы шақырылды!</h3>
+            <p className="text-gray-500 text-sm">Даяшы сіздің үстеліңізге тез арада келеді</p>
+          </div>
+        </div>
+      )}
 
       {/* Floating Cart Button - Safe area spacing */}
       {totalCartItems > 0 && (
