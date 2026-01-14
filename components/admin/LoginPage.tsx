@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { SEO } from '../ui/SEO';
 import { 
@@ -106,7 +107,7 @@ export const LoginPage: React.FC = () => {
     <div className="min-h-screen bg-white overflow-x-hidden">
       <SEO 
         title="QR меню Қазақстан — Тегін онлайн мәзір | RESTOFLOW"
-        description="Мейрамхана, кафе және барларға арналған тегін QR меню. Қарапайым. Жылдам. Сенімді."
+        description="Мейрамхана, кафе және Донерге арналған тегін QR меню. Қарапайым. Жылдам. Сенімді."
       />
       
       {/* ══════════════════════════════════════════════════════════════ */}
@@ -397,7 +398,7 @@ export const LoginPage: React.FC = () => {
             {[
               { emoji: "🍝", name: "Мейрамханалар" },
               { emoji: "☕", name: "Кафелер" },
-              { emoji: "🍺", name: "Барлар" },
+              { emoji: "🌯", name: "Донер" },
               { emoji: "🍕", name: "Пиццерия" },
               { emoji: "🍔", name: "Жылдам тамақ" },
               { emoji: "🚚", name: "Жүргізбелі асүй" },
@@ -500,8 +501,8 @@ export const LoginPage: React.FC = () => {
               <span className="text-sm">© 2026 — Қазақстандағы QR меню платформасы</span>
             </div>
             <div className="flex items-center gap-6 text-sm">
-              <a href="/terms.html" className="hover:text-white transition-colors">Ережелер</a>
-              <a href="/privacy.html" className="hover:text-white transition-colors">Құпиялық</a>
+              <Link to="/terms" className="hover:text-white transition-colors">Ережелер</Link>
+              <Link to="/privacy" className="hover:text-white transition-colors">Құпиялық</Link>
               <a href="https://wa.me/77071234567" className="hover:text-white transition-colors">WhatsApp</a>
             </div>
           </div>

@@ -51,6 +51,9 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({
       const rect = targetEl.getBoundingClientRect();
       const padding = 8;
 
+      // Scroll into view if needed
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
       // Set highlight position
       setHighlightRect({
         top: rect.top - padding,

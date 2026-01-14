@@ -191,7 +191,7 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-tour="dash-stats">
         <StatsCard 
           title="Бүгінгі табыс" 
           value={stats.totalRevenue}
@@ -225,7 +225,7 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* Charts */}
-      <div className="grid gap-6 lg:grid-cols-7">
+      <div className="grid gap-6 lg:grid-cols-7" data-tour="dash-charts">
         {/* Hourly Sales Chart */}
         <div className="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-gray-100 p-5 sm:p-6">
           <div className="flex items-center justify-between mb-6">

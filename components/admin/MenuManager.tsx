@@ -674,6 +674,7 @@ export const MenuManager: React.FC = () => {
                 setNewProduct(prev => ({ ...prev, categoryId: categories[0].id }));
               }
             }}
+            data-tour="menu-add"
             className="h-14 w-14 rounded-full shadow-2xl shadow-primary/30 p-0"
           >
             <Plus size={24} />
@@ -691,6 +692,7 @@ export const MenuManager: React.FC = () => {
                 setNewProduct(prev => ({ ...prev, categoryId: categories[0].id }));
               }
             }}
+            data-tour="menu-add"
             className="h-12 shadow-2xl shadow-primary/30 px-5"
           >
             <Plus size={18} className="mr-2" />

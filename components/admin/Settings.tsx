@@ -139,7 +139,7 @@ export const Settings: React.FC = () => {
       </div>
 
       {/* Settings Form */}
-      <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-6 space-y-6">
+      <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-6 space-y-6" data-tour="settings-general">
         
         {/* Logo Section */}
         <div className="space-y-3">

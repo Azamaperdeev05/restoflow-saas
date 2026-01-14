@@ -94,7 +94,7 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({
           
           {/* ═══════════ LEFT: CONTROLS (Desktop) ═══════════ */}
           <div className="hidden lg:block lg:col-span-2">
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sticky top-6">
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sticky top-6" data-tour="qr-design">
               <h2 className="text-lg font-semibold text-gray-900 mb-4">
                 Үстелді таңдау
               </h2>
@@ -173,6 +173,7 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({
 
                 <button
                   onClick={handlePrint}
+                  data-tour="qr-print"
                   className="w-full flex items-center justify-center gap-2 text-gray-500 hover:text-gray-700 font-medium py-3 px-4 rounded-xl transition-colors"
                 >
                   <Printer size={18} />
@@ -334,6 +335,7 @@ export const QRGenerator: React.FC<QRGeneratorProps> = ({
 
             <button
               onClick={handlePrint}
+              data-tour="qr-print"
               className="flex-1 flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-3.5 px-4 rounded-xl transition-colors"
             >
               <Printer size={18} />

@@ -1,14 +1,16 @@
 import React, { useState, useEffect, useCallback, createContext, useContext } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 // Onboarding states
 type OnboardingState = 'not_started' | 'in_progress' | 'completed' | 'skipped';
 
-interface OnboardingStep {
+export interface OnboardingStep {
   id: string;
   target: string; // CSS selector for the element to highlight
   title: string;
   description: string;
   placement: 'top' | 'bottom' | 'left' | 'right';
+  path?: string; // Navigate to this path before showing the step
 }
 
 interface OnboardingContextType {
@@ -28,42 +30,123 @@ interface OnboardingContextType {
 
 const STORAGE_KEY = 'restoflow_onboarding_state';
 
-// Tour steps - short, focused on high-value actions
+// Extensive, detailed tour steps covering every major feature
 const TOUR_STEPS: OnboardingStep[] = [
+  // 1. Sidebar/Navigation Overview
   {
-    id: 'dashboard',
-    target: '[data-tour="dashboard"]',
-    title: 'Бақылау тақтасы',
-    description: 'Бүгінгі тапсырыстар мен табыс осында көрінеді.',
+    id: 'sidebar-nav',
+    target: 'nav',
+    title: 'Навигация панелі',
+    description: 'Бұл жерде мейрамхананы басқаруға арналған барлық бөлімдер орналасқан.',
     placement: 'right'
   },
+  
+  // 2. Dashboard Detailed
   {
-    id: 'orders',
-    target: '[data-tour="orders"]',
-    title: 'Тапсырыстар',
-    description: 'Клиенттердің тапсырыстары realtime режимінде осында түседі.',
-    placement: 'right'
+    id: 'dash-stats',
+    target: '[data-tour="dash-stats"]',
+    title: 'Көрсеткіштер',
+    description: 'Бүгінгі табыс, қонақтар саны және белсенді тапсырыстарды осы жерден бақылайсыз. Таза пайдаңызды нақты уақытта көріңіз.',
+    placement: 'bottom'
   },
   {
-    id: 'menu',
-    target: '[data-tour="menu"]',
-    title: 'Мәзір',
-    description: 'Тағамдарды қосу, өзгерту және жою осында.',
-    placement: 'right'
+    id: 'dash-charts',
+    target: '[data-tour="dash-charts"]',
+    title: 'Сатылым графигі',
+    description: 'Қай сағаттарда сатылым жоғары екенін көріп, жұмыс кестесін оңтайландырыңыз.',
+    placement: 'top'
+  },
+
+  // 3. Orders Page
+  {
+    id: 'orders-link',
+    target: '[data-tour="orders-link"]',
+    title: 'Тапсырыстар бөлімі',
+    description: 'Енді тапсырыстарды қалай басқаруды көрейік.',
+    placement: 'right',
+    path: '/admin/orders'
   },
   {
-    id: 'public-link',
-    target: '[data-tour="public-link"]',
-    title: 'Қоғамдық мәзір',
-    description: 'Клиенттер осы сілтеме арқылы QR код немесе браузерден тапсырыс береді.',
-    placement: 'right'
+    id: 'orders-list',
+    target: '[data-tour="orders-list"]',
+    title: 'Белсенді тапсырыстар',
+    description: 'Мұнда барлық жаңа тапсырыстар түседі. Статусты "Күтуде" күйінен "Дайындалуда" немесе "Дайын" күйіне бір басумен өзгерте аласыз.',
+    placement: 'top'
+  },
+
+  // 4. Menu Manager
+  {
+    id: 'menu-link',
+    target: '[data-tour="menu-link"]',
+    title: 'Мәзірді басқару',
+    description: 'Тағамдарды қосу мен реттеу осы жерде жасалады.',
+    placement: 'right',
+    path: '/admin/menu'
   },
   {
-    id: 'settings',
-    target: '[data-tour="settings"]',
+    id: 'menu-add',
+    target: '[data-tour="menu-add"]',
+    title: 'Тағам қосу',
+    description: 'Жаңа тағам қосу үшін осы батырманы басыңыз. Фотосын, сипаттамасын және бағасын енгізуді ұмытпаңыз.',
+    placement: 'bottom'
+  },
+  {
+    id: 'menu-categories',
+    target: '[data-tour="categories-link"]',
+    title: 'Санаттар',
+    description: 'Тағамдарды санаттарға (мысалы: Сусындар, Ыстық тағамдар) бөлу қонақтарға таңдау жасауды жеңілдетеді.',
+    placement: 'right',
+    path: '/admin/categories'
+  },
+
+  // 5. QR Generator
+  {
+    id: 'qr-link',
+    target: '[data-tour="qr-link"]',
+    title: 'QR кодтар',
+    description: 'Ең маңызды бөлім - QR кодтарды дайындау.',
+    placement: 'right',
+    path: '/admin/qr'
+  },
+  {
+    id: 'qr-design',
+    target: '[data-tour="qr-design"]',
+    title: 'QR дизайны',
+    description: 'QR кодтың стилін, түсін және логотипін өзгертіп, мейрамханаңыздың брендіне сай етіңіз.',
+    placement: 'left'
+  },
+  {
+    id: 'qr-print',
+    target: '[data-tour="qr-print"]',
+    title: 'Басып шығару',
+    description: 'Дайын болған соң "Басып шығару" батырмасын басып, QR кодтарды үстелдерге қойыңыз.',
+    placement: 'top'
+  },
+
+  // 6. Settings
+  {
+    id: 'settings-link',
+    target: '[data-tour="settings-link"]',
     title: 'Баптаулар',
-    description: 'Мейрамхана деректерін және қызмет ақысын осында өзгертесіз.',
-    placement: 'right'
+    description: 'Соңғы қадам - мейрамхана мәліметтерін толтыру.',
+    placement: 'right',
+    path: '/admin/settings'
+  },
+  {
+    id: 'settings-general',
+    target: '[data-tour="settings-general"]',
+    title: 'Мейрамхана деректері',
+    description: 'Мұнда логотип жүктеп, жұмыс уақытын және қызмет ақысын (service fee) белгілей аласыз.',
+    placement: 'top'
+  },
+  
+  // 7. Conclusion
+  {
+    id: 'final',
+    target: '[data-tour="public-link"]',
+    title: 'Жұмысқа дайынсыз!',
+    description: 'Осы сілтемені басып, өз мәзіріңізді клиенттің көзімен көре аласыз. Сәттілік тілейміз!',
+    placement: 'top'
   }
 ];
 
@@ -73,6 +156,9 @@ export const OnboardingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [state, setState] = useState<OnboardingState>('not_started');
   const [currentStep, setCurrentStep] = useState(0);
   const [showIntroModal, setShowIntroModal] = useState(false);
+  
+  const navigate = useNavigate();
+  const location = useLocation();
 
   // Load state from localStorage on mount
   useEffect(() => {
@@ -89,10 +175,20 @@ export const OnboardingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       // First time user - show intro modal after a short delay
       const timer = setTimeout(() => {
         setShowIntroModal(true);
-      }, 1500); // Wait 1.5s for page to render
+      }, 1500); 
       return () => clearTimeout(timer);
     }
   }, []);
+
+  // Handle route changes during tour
+  useEffect(() => {
+    if (state === 'in_progress') {
+      const step = TOUR_STEPS[currentStep];
+      if (step?.path && location.pathname !== step.path) {
+        navigate(step.path);
+      }
+    }
+  }, [currentStep, state, navigate, location.pathname]);
 
   // Save state to localStorage
   const saveState = useCallback((newState: OnboardingState) => {
@@ -107,7 +203,9 @@ export const OnboardingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setShowIntroModal(false);
     setCurrentStep(0);
     saveState('in_progress');
-  }, [saveState]);
+    // Ensure we start from dashboard
+    navigate('/admin');
+  }, [saveState, navigate]);
 
   const skipOnboarding = useCallback(() => {
     setShowIntroModal(false);
@@ -122,7 +220,6 @@ export const OnboardingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (currentStep < TOUR_STEPS.length - 1) {
       setCurrentStep(prev => prev + 1);
     } else {
-      // Last step - complete tour
       saveState('completed');
     }
   }, [currentStep, saveState]);
@@ -145,7 +242,8 @@ export const OnboardingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setCurrentStep(0);
     setShowIntroModal(true);
     saveState('not_started');
-  }, [saveState]);
+    navigate('/admin');
+  }, [saveState, navigate]);
 
   return (
     <OnboardingContext.Provider value={{

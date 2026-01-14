@@ -47,14 +47,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
   const isAdmin = user?.email === 'azamaperdeev05@gmail.com' || user?.email === 'admin@restoflow.com';
 
   const navItems = [
-    { id: 'admin-dashboard', label: 'Бақылау тақтасы', icon: LayoutDashboard, path: '/admin' },
-    { id: 'admin-orders', label: 'Тапсырыстар', icon: ShoppingBag, path: '/admin/orders' },
-    { id: 'admin-menu', label: 'Мәзір', icon: UtensilsCrossed, path: '/admin/menu' },
-    { id: 'admin-categories', label: 'Санаттар', icon: FolderOpen, path: '/admin/categories' },
-    { id: 'admin-qr', label: 'QR код', icon: QrCode, path: '/admin/qr' },
-    { id: 'admin-settings', label: 'Баптаулар', icon: Settings, path: '/admin/settings' },
-    { id: 'admin-health', label: 'Жүйе жағдайы', icon: Activity, path: '/admin/health' },
-    ...(isAdmin ? [{ id: 'admin-upgrades', label: 'Requests (Super)', icon: Crown, path: '/admin/upgrades' }] : []),
+    { id: 'admin-dashboard', label: 'Бақылау тақтасы', icon: LayoutDashboard, path: '/admin', tourId: 'dashboard-link' },
+    { id: 'admin-orders', label: 'Тапсырыстар', icon: ShoppingBag, path: '/admin/orders', tourId: 'orders-link' },
+    { id: 'admin-menu', label: 'Мәзір', icon: UtensilsCrossed, path: '/admin/menu', tourId: 'menu-link' },
+    { id: 'admin-categories', label: 'Санаттар', icon: FolderOpen, path: '/admin/categories', tourId: 'categories-link' },
+    { id: 'admin-qr', label: 'QR код', icon: QrCode, path: '/admin/qr', tourId: 'qr-link' },
+    { id: 'admin-settings', label: 'Баптаулар', icon: Settings, path: '/admin/settings', tourId: 'settings-link' },
+    { id: 'admin-health', label: 'Жүйе жағдайы', icon: Activity, path: '/admin/health', tourId: 'health-link' },
+    ...(isAdmin ? [{ id: 'admin-upgrades', label: 'Requests (Super)', icon: Crown, path: '/admin/upgrades', tourId: 'upgrades-link' }] : []),
   ];
 
 
@@ -101,7 +101,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
               <NavLink
                 key={item.id}
                 to={item.path}
-                data-tour={tourTargetMap[item.id]}
+                data-tour={item.tourId}
                 onClick={() => setIsMobileMenuOpen(false)}
                 end={item.path === '/admin'}
                 className={({ isActive }) => `

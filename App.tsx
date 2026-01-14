@@ -24,6 +24,8 @@ const Settings = lazy(() => import('./components/admin/Settings').then(m => ({ d
 const LoginPage = lazy(() => import('./components/admin/LoginPage').then(m => ({ default: m.LoginPage })));
 const OnboardingWizard = lazy(() => import('./components/admin/OnboardingWizard').then(m => ({ default: m.OnboardingWizard })));
 const QRGenerator = lazy(() => import('./components/admin/QRGenerator').then(m => ({ default: m.default })));
+const TermsPage = lazy(() => import('./components/legal/TermsPage').then(m => ({ default: m.TermsPage })));
+const PrivacyPage = lazy(() => import('./components/legal/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
 
 // --- PUBLIC MENU WRAPPER ---
 const PublicMenuRoute = ({ cart, addToCart, openCart, updateQuantity, clearCart, isCartOpen, setIsCartOpen }: any) => {
@@ -208,8 +210,12 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         {/* Public Landing / Login */}
-        <Route path="/" element={user ? <Navigate to="/admin" replace /> : <LoginPage />} />
-        <Route path="/login" element={user ? <Navigate to="/admin" replace /> : <LoginPage />} />
+        <Route path="/" element={user ? <Navigate to="/admin" replace /> : <Suspense fallback={<div className="h-screen flex items-center justify-center"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div></div>}><LoginPage /></Suspense>} />
+        <Route path="/login" element={user ? <Navigate to="/admin" replace /> : <Suspense fallback={<div className="h-screen flex items-center justify-center"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div></div>}><LoginPage /></Suspense>} />
+
+        {/* Legal Pages */}
+        <Route path="/terms" element={<Suspense fallback={<div className="h-screen flex items-center justify-center"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div></div>}><TermsPage /></Suspense>} />
+        <Route path="/privacy" element={<Suspense fallback={<div className="h-screen flex items-center justify-center"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div></div>}><PrivacyPage /></Suspense>} />
 
         {/* Public Menu */}
         <Route path="/menu/:slug" element={

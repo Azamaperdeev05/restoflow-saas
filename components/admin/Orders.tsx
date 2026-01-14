@@ -119,7 +119,7 @@ export const Orders: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden" data-tour="orders-list">
         {/* Filters - Scrollable on mobile */}
         <div className="p-3 sm:p-4 border-b border-gray-100 space-y-3 sm:space-y-0 sm:flex sm:justify-between sm:items-center bg-gray-50/50">
           <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-hide">
