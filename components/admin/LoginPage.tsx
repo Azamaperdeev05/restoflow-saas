@@ -3,79 +3,79 @@ import { supabase } from '../../lib/supabase';
 import { SEO } from '../ui/SEO';
 import { 
   Check, QrCode, ShoppingCart, Bell, BarChart3, 
-  ChevronDown, ChevronUp, ArrowRight, Smartphone, Clock, Users
+  ChevronDown, ChevronUp, ArrowRight, Smartphone, Clock, 
+  Users, Zap, Globe
 } from 'lucide-react';
 
 // FAQ Data
 const faqData = [
   {
     q: "QR меню дегеніміз не?",
-    a: "QR меню — қағаз мәзірдің орнына қолданылатын цифрлық мәзір. Қонақ телефонмен сканерлеп, мәзірді көреді."
+    a: "QR меню — қағаз мәзірдің орнына қолданылатын цифрлық мәзір. Қонақ телефонмен сканерлеп, мәзірді көреді және тапсырыс береді."
   },
   {
     q: "Орнату қанша уақыт алады?",
-    a: "Тіркелу — 30 секунд. Мәзір қосу — 10 минут. QR код дайын — бірден."
+    a: "Тіркелу — 30 секунд. Мәзір қосу — 10 минут. QR код — бірден дайын!"
   },
   {
     q: "Тегін тариф бар ма?",
-    a: "Иә. Негізгі мүмкіндіктер: 50 тағамға дейін, шексіз QR сканерлеу, даяшы шақыру — толығымен тегін."
+    a: "Иә! 50 тағамға дейін, шексіз QR сканерлеу, даяшы шақыру — толығымен тегін."
   },
   {
     q: "Қандай мекемелерге жарамды?",
-    a: "Кафе, ресторан, бар, фастфуд, кофехаус, қонақ үй — кез келген тамақтану орны."
+    a: "Кафе, ресторан, бар, фастфуд, кофехаус — кез келген тамақтану орнына."
   }
 ];
 
-// How it works steps
-const steps = [
-  { 
-    num: "1", 
-    title: "Тіркелу", 
-    desc: "Google аккаунтпен 30 секундта"
-  },
-  { 
-    num: "2", 
-    title: "Мәзір қосу", 
-    desc: "Тағамдар, бағалар, фотолар"
-  },
-  { 
-    num: "3", 
-    title: "QR басып шығару", 
-    desc: "Үстелдерге қойып, жұмыс бастау"
-  }
-];
-
-// Benefits
-const benefits = [
+// Features with colored backgrounds
+const features = [
   { 
     icon: QrCode, 
     title: "QR код генератор", 
-    desc: "Әр үстелге жеке QR. Автоматты генерация."
+    desc: "Әр үстелге жеке QR код. 1 секундта генерацияланады.",
+    bg: "bg-amber-50",
+    iconBg: "bg-amber-100",
+    iconColor: "text-amber-600"
   },
   { 
     icon: ShoppingCart, 
     title: "Онлайн тапсырыс", 
-    desc: "Қонақ өзі заказ береді. Даяшы қатеспейді."
+    desc: "Қонақ өзі тапсырыс береді. Қателік жоқ, кезек жоқ.",
+    bg: "bg-purple-50",
+    iconBg: "bg-purple-100",
+    iconColor: "text-purple-600"
   },
   { 
     icon: Bell, 
     title: "Даяшы шақыру", 
-    desc: "Бір батырма — даяшы келеді."
+    desc: "Бір батырма — даяшы үстелге келеді.",
+    bg: "bg-green-50",
+    iconBg: "bg-green-100",
+    iconColor: "text-green-600"
   },
   { 
     icon: BarChart3, 
-    title: "Аналитика", 
-    desc: "Не сатылады, не сатылмайды — нақты."
+    title: "Толық аналитика", 
+    desc: "Қай тағам сатылады, ең танымал күн, қонақ саны.",
+    bg: "bg-blue-50",
+    iconBg: "bg-blue-100",
+    iconColor: "text-blue-600"
   },
   { 
-    icon: Clock, 
-    title: "Жылдам орнату", 
-    desc: "10 минутта толық жұмысқа дайын."
+    icon: Zap, 
+    title: "Жылдам жұмыс", 
+    desc: "10 минутта толық орнатып, бүгін бастаңыз.",
+    bg: "bg-rose-50",
+    iconBg: "bg-rose-100",
+    iconColor: "text-rose-600"
   },
   { 
-    icon: Smartphone, 
-    title: "Барлық құрылғыда", 
-    desc: "Телефон, планшет, компьютер — бәрінде."
+    icon: Globe, 
+    title: "Қазақ тілі", 
+    desc: "Толық локализация. Сіздің тіліңізде жұмыс істейді.",
+    bg: "bg-cyan-50",
+    iconBg: "bg-cyan-100",
+    iconColor: "text-cyan-600"
   }
 ];
 
@@ -103,7 +103,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F6F7]">
+    <div className="min-h-screen bg-white overflow-x-hidden">
       <SEO 
         title="QR меню Қазақстан — Тегін онлайн мәзір | RESTOFLOW"
         description="Мейрамхана, кафе және барларға арналған тегін QR меню. Қарапайым. Жылдам. Сенімді."
@@ -112,15 +112,22 @@ export const LoginPage: React.FC = () => {
       {/* ══════════════════════════════════════════════════════════════ */}
       {/* NAVBAR */}
       {/* ══════════════════════════════════════════════════════════════ */}
-      <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-sm border-b border-gray-200/60">
-        <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <img src="/logo.png" alt="RESTOFLOW" className="h-8" />
+          
+          <div className="hidden sm:flex items-center gap-6">
+            <a href="#features" className="text-gray-600 hover:text-gray-900 text-sm font-medium transition-colors">Мүмкіндіктер</a>
+            <a href="#how" className="text-gray-600 hover:text-gray-900 text-sm font-medium transition-colors">Қалай жұмыс істейді</a>
+            <a href="#faq" className="text-gray-600 hover:text-gray-900 text-sm font-medium transition-colors">Сұрақтар</a>
+          </div>
+
           <button
             onClick={handleLogin}
             disabled={loading}
-            className="hidden sm:flex items-center gap-2 bg-[#111] hover:bg-[#333] text-white font-medium px-5 py-2.5 rounded-xl transition-colors"
+            className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-medium px-5 py-2.5 rounded-full transition-all shadow-lg shadow-orange-200/50 hover:shadow-xl hover:shadow-orange-300/50"
           >
-            Бастау
+            Кіру
           </button>
         </div>
       </nav>
@@ -128,45 +135,62 @@ export const LoginPage: React.FC = () => {
       {/* ══════════════════════════════════════════════════════════════ */}
       {/* HERO SECTION */}
       {/* ══════════════════════════════════════════════════════════════ */}
-      <section className="py-16 sm:py-24">
-        <div className="max-w-[1200px] mx-auto px-6">
-          <div className="lg:grid lg:grid-cols-2 lg:gap-16 lg:items-center">
+      <section className="relative pt-24 sm:pt-28 pb-8 bg-gradient-to-br from-amber-50 via-orange-50/30 to-pink-50/50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="lg:grid lg:grid-cols-2 lg:gap-8 lg:items-center">
             {/* Left: Text */}
-            <div className="text-center lg:text-left mb-12 lg:mb-0">
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-[#111] leading-[1.1] tracking-tight mb-6">
-                QR меню.
-                <br />
-                <span className="text-[#6B7280]">Қарапайым. Жылдам.</span>
+            <div className="text-center lg:text-left mb-8 lg:mb-0">
+              {/* Badge */}
+              <div className="inline-flex items-center gap-2 bg-white text-orange-600 px-4 py-2 rounded-full text-sm font-medium shadow-sm mb-6">
+                <span className="flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-orange-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500"></span>
+                </span>
+                Қазақстандағы #1 QR меню
+              </div>
+              
+              {/* H1 */}
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 leading-[1.1] tracking-tight mb-6">
+                Сатылымды арттыратын
+                <span className="block bg-gradient-to-r from-orange-500 to-amber-500 bg-clip-text text-transparent">
+                  QR меню
+                </span>
+                <span className="block text-gray-600 text-3xl sm:text-4xl lg:text-5xl mt-2">
+                  мейрамханаңызға
+                </span>
               </h1>
               
-              <p className="text-lg sm:text-xl text-[#6B7280] mb-8 max-w-lg mx-auto lg:mx-0">
-                Қазақстандағы мейрамхана, кафе, барларға арналған цифрлық мәзір. 
-                10 минутта орнатып, бүгін бастаңыз.
+              {/* Subheadline */}
+              <p className="text-lg text-gray-600 mb-8 max-w-lg mx-auto lg:mx-0">
+                Қонақтар телефонмен сканерлеп, мәзірді көріп, тапсырыс береді. 
+                Сіз — тек нәтижелерді қарайсыз.
               </p>
 
+              {/* CTA */}
               <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-6">
                 <button
                   onClick={handleLogin}
                   disabled={loading}
-                  className="group inline-flex items-center justify-center gap-2 bg-[#111] hover:bg-[#333] text-white font-semibold text-lg px-8 py-4 rounded-2xl transition-all disabled:opacity-50"
+                  className="group inline-flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold text-lg px-8 py-4 rounded-2xl shadow-xl shadow-orange-200/50 transition-all hover:scale-[1.02] hover:shadow-2xl disabled:opacity-50"
                 >
-                  {loading ? "Жүктелуде..." : "Тегін бастау"}
+                  {loading ? "Жүктелуде..." : "Тегін онлайн меню алу"}
                   <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 text-sm text-[#6B7280]">
-                <span className="flex items-center gap-2">
-                  <Check size={16} className="text-green-600" />
+              {/* Micro-text */}
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 text-sm text-gray-500">
+                <span className="flex items-center gap-1.5">
+                  <Check size={16} className="text-green-500" />
                   Тегін тариф
                 </span>
-                <span className="flex items-center gap-2">
-                  <Check size={16} className="text-green-600" />
-                  Карта қажет емес
-                </span>
-                <span className="flex items-center gap-2">
-                  <Check size={16} className="text-green-600" />
+                <span className="flex items-center gap-1.5">
+                  <Check size={16} className="text-green-500" />
                   10 минутта орнату
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Check size={16} className="text-green-500" />
+                  Карта қажет емес
                 </span>
               </div>
 
@@ -177,29 +201,14 @@ export const LoginPage: React.FC = () => {
               )}
             </div>
 
-            {/* Right: Phone Mockup */}
+            {/* Right: Hero Image */}
             <div className="flex justify-center lg:justify-end">
               <img 
-                src="/hero-phone.png" 
+                src="/kami-hero.png" 
                 alt="QR меню қосымшасы" 
-                className="max-w-[320px] sm:max-w-[380px] w-full drop-shadow-xl"
+                className="max-w-[400px] sm:max-w-[480px] w-full drop-shadow-2xl"
               />
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════════════════════ */}
-      {/* CONTEXT IMAGE */}
-      {/* ══════════════════════════════════════════════════════════════ */}
-      <section className="py-12">
-        <div className="max-w-[1200px] mx-auto px-6">
-          <div className="rounded-3xl overflow-hidden shadow-lg">
-            <img 
-              src="/hero-context.png" 
-              alt="Мейрамханада QR меню" 
-              className="w-full h-[300px] sm:h-[400px] object-cover"
-            />
           </div>
         </div>
       </section>
@@ -207,56 +216,79 @@ export const LoginPage: React.FC = () => {
       {/* ══════════════════════════════════════════════════════════════ */}
       {/* HOW IT WORKS */}
       {/* ══════════════════════════════════════════════════════════════ */}
-      <section className="py-20 sm:py-28">
-        <div className="max-w-[1200px] mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold text-[#111] mb-4">
-              Қалай жұмыс істейді
-            </h2>
-            <p className="text-lg text-[#6B7280]">
-              3 қарапайым қадам
-            </p>
-          </div>
+      <section id="how" className="py-20 sm:py-28 bg-amber-50/50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="lg:grid lg:grid-cols-2 lg:gap-16 lg:items-center">
+            {/* Left: Image */}
+            <div className="flex justify-center mb-12 lg:mb-0">
+              <img 
+                src="/kami-scan.png" 
+                alt="QR сканерлеу" 
+                className="max-w-[350px] sm:max-w-[420px] w-full drop-shadow-xl"
+              />
+            </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {steps.map((step, i) => (
-              <div key={i} className="text-center">
-                <div className="inline-flex items-center justify-center w-16 h-16 bg-[#111] text-white text-2xl font-bold rounded-2xl mb-6">
-                  {step.num}
-                </div>
-                <h3 className="text-xl font-semibold text-[#111] mb-2">{step.title}</h3>
-                <p className="text-[#6B7280]">{step.desc}</p>
+            {/* Right: Steps */}
+            <div>
+              <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-8">
+                Қалай жұмыс істейді?
+              </h2>
+
+              <div className="space-y-6">
+                {[
+                  { num: "1", title: "Тіркелу", desc: "Google аккаунтпен 1 рет басу — 30 секунд" },
+                  { num: "2", title: "Мәзір қосу", desc: "Тағамдар, бағалар, фотолар — 10 минут" },
+                  { num: "3", title: "QR басып шығару", desc: "Үстелдерге қойып, бүгін бастау" }
+                ].map((step, i) => (
+                  <div key={i} className="flex gap-4 items-start">
+                    <div className="flex-shrink-0 w-12 h-12 bg-gradient-to-br from-orange-500 to-amber-500 text-white font-bold text-xl rounded-2xl flex items-center justify-center shadow-lg shadow-orange-200/50">
+                      {step.num}
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900">{step.title}</h3>
+                      <p className="text-gray-600">{step.desc}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+
+              <button
+                onClick={handleLogin}
+                className="mt-8 inline-flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-900 font-semibold px-6 py-3 rounded-xl border border-gray-200 shadow-sm transition-all hover:shadow-md"
+              >
+                Қазір бастау
+                <ArrowRight size={18} />
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
       {/* ══════════════════════════════════════════════════════════════ */}
-      {/* BENEFITS */}
+      {/* FEATURES */}
       {/* ══════════════════════════════════════════════════════════════ */}
-      <section className="py-20 sm:py-28 bg-white">
-        <div className="max-w-[1200px] mx-auto px-6">
+      <section id="features" className="py-20 sm:py-28">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold text-[#111] mb-4">
-              Мүмкіндіктер
+            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
+              Барлық мүмкіндіктер
             </h2>
-            <p className="text-lg text-[#6B7280]">
-              Бәрі бір платформада
+            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+              Мейрамхананы заманауи етіңіз — қонақтар қуанады, сатылым өседі
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {benefits.map((item, i) => (
+            {features.map((item, i) => (
               <div 
                 key={i} 
-                className="bg-[#F5F6F7] rounded-2xl p-6 hover:shadow-md transition-shadow"
+                className={`${item.bg} rounded-3xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 border border-transparent hover:border-gray-100`}
               >
-                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center mb-4 shadow-sm">
-                  <item.icon size={24} className="text-[#111]" />
+                <div className={`w-14 h-14 ${item.iconBg} rounded-2xl flex items-center justify-center mb-4`}>
+                  <item.icon size={28} className={item.iconColor} />
                 </div>
-                <h3 className="text-lg font-semibold text-[#111] mb-2">{item.title}</h3>
-                <p className="text-[#6B7280] text-sm">{item.desc}</p>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">{item.title}</h3>
+                <p className="text-gray-600">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -264,66 +296,41 @@ export const LoginPage: React.FC = () => {
       </section>
 
       {/* ══════════════════════════════════════════════════════════════ */}
-      {/* FOR WHOM */}
+      {/* ANALYTICS PREVIEW */}
       {/* ══════════════════════════════════════════════════════════════ */}
-      <section className="py-20 sm:py-28">
-        <div className="max-w-[1200px] mx-auto px-6">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl sm:text-4xl font-bold text-[#111] mb-4">
-              Кімдерге арналған
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap justify-center gap-4">
-            {[
-              "Рестораны", "Кафелер", "Бары", "Фастфуд", 
-              "Кофехаус", "Food Truck", "Қонақ үй", "Столовая"
-            ].map((item, i) => (
-              <span 
-                key={i} 
-                className="px-6 py-3 bg-white rounded-full text-[#111] font-medium shadow-sm"
-              >
-                {item}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════════════════════ */}
-      {/* ADMIN PREVIEW */}
-      {/* ══════════════════════════════════════════════════════════════ */}
-      <section className="py-20 sm:py-28 bg-white">
-        <div className="max-w-[1200px] mx-auto px-6">
-          <div className="lg:grid lg:grid-cols-2 lg:gap-12 lg:items-center">
+      <section className="py-20 sm:py-28 bg-gradient-to-br from-purple-50 via-violet-50/50 to-pink-50/30">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="lg:grid lg:grid-cols-2 lg:gap-16 lg:items-center">
+            {/* Left: Text */}
             <div className="mb-12 lg:mb-0">
-              <h2 className="text-3xl sm:text-4xl font-bold text-[#111] mb-6">
-                Бәрін бір жерден басқарыңыз
+              <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6">
+                Толық аналитика
+                <span className="block text-purple-600">бір панельде</span>
               </h2>
-              <p className="text-lg text-[#6B7280] mb-8">
-                Тапсырыстар, мәзір, аналитика — телефоннан да, компьютерден де.
+              <p className="text-lg text-gray-600 mb-8">
+                Тапсырыстар, мәзір, нәтижелер — телефоннан да, компьютерден де басқарыңыз.
               </p>
-              <ul className="space-y-4">
+              
+              <div className="grid grid-cols-2 gap-4">
                 {[
-                  "Нақты уақыттағы тапсырыстар",
-                  "Сату статистикасы",
-                  "Мәзірді жылдам өзгерту",
-                  "Даяшыларға хабарландыру"
+                  { label: "Нақты уақыттағы тапсырыстар", color: "bg-purple-100 text-purple-700" },
+                  { label: "Сату көрсеткіштері", color: "bg-violet-100 text-violet-700" },
+                  { label: "Танымал тағамдар", color: "bg-pink-100 text-pink-700" },
+                  { label: "Қонақ рейтингі", color: "bg-orange-100 text-orange-700" }
                 ].map((item, i) => (
-                  <li key={i} className="flex items-center gap-3 text-[#111]">
-                    <div className="w-5 h-5 bg-[#111] rounded-full flex items-center justify-center flex-shrink-0">
-                      <Check size={12} className="text-white" />
-                    </div>
-                    {item}
-                  </li>
+                  <div key={i} className={`${item.color} px-4 py-3 rounded-xl text-sm font-medium`}>
+                    {item.label}
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
-            <div>
+
+            {/* Right: Image */}
+            <div className="flex justify-center lg:justify-end">
               <img 
-                src="/hero-dashboard.png" 
-                alt="RESTOFLOW админ панелі" 
-                className="rounded-2xl shadow-lg"
+                src="/kami-features.png" 
+                alt="Аналитика панелі" 
+                className="max-w-[450px] sm:max-w-[500px] w-full drop-shadow-2xl"
               />
             </div>
           </div>
@@ -331,13 +338,92 @@ export const LoginPage: React.FC = () => {
       </section>
 
       {/* ══════════════════════════════════════════════════════════════ */}
-      {/* FAQ */}
+      {/* FOOD CARDS */}
       {/* ══════════════════════════════════════════════════════════════ */}
       <section className="py-20 sm:py-28">
-        <div className="max-w-[700px] mx-auto px-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="lg:grid lg:grid-cols-2 lg:gap-16 lg:items-center">
+            {/* Left: Image */}
+            <div className="flex justify-center mb-12 lg:mb-0 order-2 lg:order-1">
+              <img 
+                src="/kami-food.png" 
+                alt="Мәзір карточкалары" 
+                className="max-w-[400px] sm:max-w-[450px] w-full drop-shadow-xl"
+              />
+            </div>
+
+            {/* Right: Text */}
+            <div className="order-1 lg:order-2">
+              <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6">
+                Әдемі мәзір
+                <span className="block text-amber-500">сатылымды арттырады</span>
+              </h2>
+              <p className="text-lg text-gray-600 mb-6">
+                Фотолар, бағалар, рейтингтер — қонақ көріп, тез таңдайды. 
+                60% адам визуалды қабылдайды.
+              </p>
+              
+              <ul className="space-y-3">
+                {[
+                  "Жоғары сапалы тағам фотолары",
+                  "Бағалар теңгемен көрсетіледі",
+                  "Рейтинг жұлдыздары",
+                  "Акциялар мен жеңілдіктер"
+                ].map((item, i) => (
+                  <li key={i} className="flex items-center gap-3 text-gray-700">
+                    <div className="w-5 h-5 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                      <Check size={12} className="text-green-600" />
+                    </div>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════════════ */}
+      {/* FOR WHOM */}
+      {/* ══════════════════════════════════════════════════════════════ */}
+      <section className="py-16 bg-gray-50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">
+              Кімдерге арналған?
+            </h2>
+          </div>
+          <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
+            {[
+              { emoji: "🍝", name: "Мейрамханалар" },
+              { emoji: "☕", name: "Кафелер" },
+              { emoji: "🍺", name: "Барлар" },
+              { emoji: "🍕", name: "Пиццерия" },
+              { emoji: "🍔", name: "Жылдам тамақ" },
+              { emoji: "🚚", name: "Жүргізбелі асүй" },
+              { emoji: "🏨", name: "Қонақ үй" },
+              { emoji: "☕", name: "Кофехаус" }
+            ].map((item, i) => (
+              <span 
+                key={i} 
+                className="inline-flex items-center gap-2 px-5 py-3 bg-white rounded-2xl text-gray-700 font-medium shadow-sm hover:shadow-md transition-shadow"
+              >
+                <span className="text-xl">{item.emoji}</span>
+                {item.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════════════ */}
+      {/* FAQ */}
+      {/* ══════════════════════════════════════════════════════════════ */}
+      <section id="faq" className="py-20 sm:py-28">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-12">
-            <h2 className="text-3xl sm:text-4xl font-bold text-[#111] mb-4">
-              Сұрақтар
+            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
+              Жиі қойылатын сұрақтар
             </h2>
           </div>
 
@@ -345,21 +431,21 @@ export const LoginPage: React.FC = () => {
             {faqData.map((faq, i) => (
               <div 
                 key={i} 
-                className="bg-white rounded-2xl overflow-hidden shadow-sm"
+                className="bg-gray-50 rounded-2xl overflow-hidden border border-gray-100"
               >
                 <button
                   onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                  className="w-full flex items-center justify-between p-5 text-left"
+                  className="w-full flex items-center justify-between p-5 text-left hover:bg-gray-100 transition-colors"
                 >
-                  <span className="font-medium text-[#111]">{faq.q}</span>
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
-                    openFaq === i ? 'bg-[#111] text-white' : 'bg-[#F5F6F7] text-[#6B7280]'
+                  <span className="font-semibold text-gray-900 pr-4">{faq.q}</span>
+                  <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+                    openFaq === i ? 'bg-orange-500 text-white rotate-180' : 'bg-white text-gray-400 shadow-sm'
                   }`}>
-                    {openFaq === i ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                    <ChevronDown size={18} />
                   </div>
                 </button>
                 {openFaq === i && (
-                  <div className="px-5 pb-5 text-[#6B7280]">
+                  <div className="px-5 pb-5 text-gray-600">
                     {faq.a}
                   </div>
                 )}
@@ -382,38 +468,44 @@ export const LoginPage: React.FC = () => {
       {/* ══════════════════════════════════════════════════════════════ */}
       {/* CTA */}
       {/* ══════════════════════════════════════════════════════════════ */}
-      <section className="py-20 sm:py-28 bg-[#111]">
-        <div className="max-w-[800px] mx-auto px-6 text-center">
-          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-            Бүгін бастаңыз
+      <section className="py-20 sm:py-28 bg-gradient-to-br from-orange-500 via-amber-500 to-yellow-500">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-6">
+            Бүгін мейрамханаңызды заманауи етіңіз
           </h2>
-          <p className="text-lg text-[#9CA3AF] mb-8">
+          <p className="text-lg sm:text-xl text-orange-100 mb-10 max-w-2xl mx-auto">
             Тегін тариф. Карта қажет емес. 10 минутта орнату.
           </p>
+          
           <button
             onClick={handleLogin}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 bg-white text-[#111] font-semibold text-lg px-10 py-4 rounded-2xl hover:bg-gray-100 transition-colors disabled:opacity-50"
+            className="group inline-flex items-center justify-center gap-3 bg-white text-orange-600 font-bold text-lg px-10 py-5 rounded-2xl shadow-2xl hover:shadow-3xl transition-all hover:scale-[1.02] disabled:opacity-50"
           >
-            {loading ? "Жүктелуде..." : "Тегін бастау"}
-            <ArrowRight size={20} />
+            {loading ? "Жүктелуде..." : "Тегін онлайн меню алу"}
+            <ArrowRight size={22} className="group-hover:translate-x-1 transition-transform" />
           </button>
+
+          <p className="mt-6 text-orange-100 text-sm">
+            500+ мейрамхана қазірдің өзінде қолданып жатыр
+          </p>
         </div>
       </section>
 
       {/* ══════════════════════════════════════════════════════════════ */}
       {/* FOOTER */}
       {/* ══════════════════════════════════════════════════════════════ */}
-      <footer className="py-12 bg-white border-t border-gray-200">
-        <div className="max-w-[1200px] mx-auto px-6">
+      <footer className="py-12 bg-gray-900 text-gray-400">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-3">
-              <img src="/logo.png" alt="RESTOFLOW" className="h-6 opacity-60" />
-              <span className="text-sm text-[#6B7280]">© 2026</span>
+              <img src="/logo.png" alt="RESTOFLOW" className="h-6 brightness-0 invert opacity-70" />
+              <span className="text-sm">© 2026 — Қазақстандағы QR меню платформасы</span>
             </div>
-            <div className="flex items-center gap-6 text-sm text-[#6B7280]">
-              <a href="/terms.html" className="hover:text-[#111] transition-colors">Ережелер</a>
-              <a href="/privacy.html" className="hover:text-[#111] transition-colors">Құпиялық</a>
+            <div className="flex items-center gap-6 text-sm">
+              <a href="/terms.html" className="hover:text-white transition-colors">Ережелер</a>
+              <a href="/privacy.html" className="hover:text-white transition-colors">Құпиялық</a>
+              <a href="https://wa.me/77071234567" className="hover:text-white transition-colors">WhatsApp</a>
             </div>
           </div>
         </div>

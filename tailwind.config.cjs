@@ -37,6 +37,11 @@ module.exports = {
             md: "calc(0.5rem - 2px)",
             sm: "calc(0.5rem - 4px)",
           },
+          fontFamily: {
+            sans: ['JUZ40', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Intro', 'JUZ40', 'system-ui', 'sans-serif'],
+            brand: ['UEFA Nations', 'JUZ40', 'system-ui', 'sans-serif'],
+          },
       },
     },
     plugins: [],

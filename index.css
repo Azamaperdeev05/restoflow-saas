@@ -1,3 +1,51 @@
+/* ═══════════════════════════════════════════════════════════════ */
+/* CUSTOM FONTS - JUZ40 Family (Kazakh Typography) */
+/* ═══════════════════════════════════════════════════════════════ */
+
+@font-face {
+  font-family: "JUZ40";
+  src: url("/fonts/JUZ40-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JUZ40";
+  src: url("/fonts/JUZ40-Medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JUZ40";
+  src: url("/fonts/JUZ40-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Intro";
+  src: url("/fonts/Intro.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "UEFA Nations";
+  src: url("/fonts/UEFA-NATIONS.TTF") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ═══════════════════════════════════════════════════════════════ */
+/* CSS VARIABLES */
+/* ═══════════════════════════════════════════════════════════════ */
+
 :root {
   /* Enterprise Light Theme */
   --background: 0 0% 100%;
@@ -68,6 +116,31 @@
 }
 
 body {
+  font-family: 'JUZ40', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ═══════════════════════════════════════════════════════════════ */
+/* TYPOGRAPHY UTILITY CLASSES */
+/* ═══════════════════════════════════════════════════════════════ */
+
+.font-display {
+  font-family: 'Intro', 'JUZ40', system-ui, sans-serif;
+}
+
+.font-brand {
+  font-family: 'UEFA Nations', 'JUZ40', system-ui, sans-serif;
+}
+
+.font-body {
+  font-family: 'JUZ40', system-ui, sans-serif;
+}
+
+/* Kazakh text optimization */
+.text-kz {
+  font-feature-settings: 'kern' 1, 'liga' 1;
+  text-rendering: optimizeLegibility;
 }
