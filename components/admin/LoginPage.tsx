@@ -485,10 +485,7 @@ export const LoginPage: React.FC = () => {
             {loading ? "Жүктелуде..." : "Тегін онлайн меню алу"}
             <ArrowRight size={22} className="group-hover:translate-x-1 transition-transform" />
           </button>
-
-          <p className="mt-6 text-orange-100 text-sm">
-            500+ мейрамхана қазірдің өзінде қолданып жатыр
-          </p>
+       
         </div>
       </section>
 

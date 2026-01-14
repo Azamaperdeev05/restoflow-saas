@@ -62,35 +62,40 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
   const isOnboardingActive = onboardingState === 'in_progress';
 
   return (
-    <div className="min-h-screen bg-gray-100 flex">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100/50 flex">
       {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white border-b flex items-center justify-between px-4 z-50">
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white/95 backdrop-blur-md border-b border-gray-100 flex items-center justify-between px-4 z-50 shadow-sm">
         <img 
           src="/logo.png" 
-          alt="RestoFlow" 
+          alt="RESTOFLOW" 
           className="h-8 w-auto object-contain"
         />
-        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2">
-          {isMobileMenuOpen ? <X /> : <MenuIcon />}
+        <button 
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} 
+          className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 transition-colors"
+        >
+          {isMobileMenuOpen ? <X size={20} /> : <MenuIcon size={20} />}
         </button>
       </div>
 
       {/* Sidebar */}
       <aside className={`
-        fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-border text-foreground transform transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static lg:block
+        fixed inset-y-0 left-0 z-40 w-72 bg-white border-r border-gray-100 transform transition-all duration-300 ease-out lg:translate-x-0 lg:static lg:block shadow-xl lg:shadow-sm
         ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
       `}>
         <div className="h-full flex flex-col">
-          <div className="h-16 flex items-center px-6 border-b border-border">
+          {/* Logo */}
+          <div className="h-16 flex items-center px-6 border-b border-gray-100">
             <img 
               src="/logo.png" 
-              alt="RestoFlow" 
+              alt="RESTOFLOW" 
               className="h-8 w-auto object-contain"
             />
           </div>
 
-          <nav className="flex-1 px-4 py-6 space-y-1">
-            <p className="px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Мәзір</p>
+          {/* Navigation */}
+          <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+            <p className="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Басқару</p>
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -99,28 +104,28 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
                   onNavigate(item.id as ViewState);
                   setIsMobileMenuOpen(false);
                 }}
-                className={`w-full flex items-center space-x-3 px-4 py-2.5 rounded-md text-sm font-medium transition-colors ${
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
                   currentView === item.id 
-                    ? 'bg-primary/10 text-primary' 
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-200/50' 
+                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                 }`}
               >
-                <item.icon size={18} />
+                <item.icon size={20} />
                 <span>{item.label}</span>
               </button>
             ))}
 
             {/* Public Menu Link */}
             {publicMenuUrl && (
-              <div className="pt-4 mt-4 border-t border-border">
+              <div className="pt-4 mt-4 border-t border-gray-100">
                 <a
                   href={publicMenuUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-tour="public-link"
-                  className="w-full flex items-center space-x-3 px-4 py-2.5 rounded-md text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:bg-green-50 hover:text-green-600 transition-all duration-200"
                 >
-                  <ExternalLink size={18} />
+                  <ExternalLink size={20} />
                   <span>Мәзірді қарау</span>
                 </a>
               </div>
@@ -128,23 +133,23 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
           </nav>
 
           {/* Footer with logout and help */}
-          <div className="p-4 border-t border-border space-y-1">
+          <div className="p-4 border-t border-gray-100 space-y-1 bg-gray-50/50">
             {/* Manual restart onboarding button */}
             {(onboardingState === 'completed' || onboardingState === 'skipped') && (
               <button 
                 onClick={resetOnboarding}
-                className="w-full flex items-center space-x-3 px-4 py-2 rounded-md text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-500 hover:bg-purple-50 hover:text-purple-600 transition-all duration-200"
               >
-                <HelpCircle size={18} />
+                <HelpCircle size={20} />
                 <span>Платформамен танысу</span>
               </button>
             )}
             
             <button 
               onClick={onLogout}
-              className="w-full flex items-center space-x-3 px-4 py-2.5 rounded-md text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-500 hover:text-red-600 hover:bg-red-50 transition-all duration-200"
             >
-              <LogOut size={18} />
+              <LogOut size={20} />
               <span>Шығу</span>
             </button>
           </div>
@@ -152,8 +157,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto h-screen pt-16 lg:pt-0 bg-gray-50/50">
-        <div className="p-6 md:p-8 max-w-7xl mx-auto">
+      <main className="flex-1 overflow-y-auto h-screen pt-16 lg:pt-0">
+        <div className="p-4 sm:p-6 md:p-8 max-w-7xl mx-auto">
           {children}
         </div>
       </main>
@@ -161,7 +166,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, currentView,
       {/* Overlay for mobile menu */}
       {isMobileMenuOpen && (
         <div 
-          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-30 lg:hidden"
+          className="fixed inset-0 bg-black/30 backdrop-blur-sm z-30 lg:hidden transition-opacity"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
