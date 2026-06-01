@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/firebase';
+import { doc, getDoc, collection, query, where, getDocs, getCountFromServer } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 
 export interface Plan {
@@ -37,58 +38,91 @@ export function useSubscription(restaurantId?: string) {
       try {
         setLoading(true);
 
-        // 1. Get Subscription + Plan
-        const { data: subData, error: subError } = await supabase
-          .from('subscriptions')
-          .select(`
-            status,
-            trial_ends_at,
-            plan:plan_id (
-              id, code, name, max_products, max_orders_per_month
-            )
-          `)
-          .eq('restaurant_id', restaurantId)
-          .single();
+        // 1. Get Subscription document from /subscriptions/{restaurantId}
+        const subDocRef = doc(db, 'subscriptions', restaurantId);
+        const subDocSnap = await getDoc(subDocRef);
 
-        if (subError && subError.code !== 'PGRST116') throw subError;
+        let planId: string | null = null;
+        let subStatus: Subscription['status'] = 'active';
+        let trialEndsAt: string | null = null;
 
-        // 2. Get Usage (Products)
-        const { count: productCount } = await supabase
-          .from('products')
-          .select('*', { count: 'exact', head: true })
-          .eq('restaurant_id', restaurantId);
+        if (subDocSnap.exists()) {
+          const subData = subDocSnap.data();
+          planId = subData.planId || null;
+          subStatus = (subData.status || 'active') as Subscription['status'];
+          trialEndsAt = subData.trialEndsAt || null;
+        }
 
-        // 3. Get Usage (Orders this month)
-        const startOfMonth = new Date();
-        startOfMonth.setDate(1);
-        startOfMonth.setHours(0,0,0,0);
-        
-        const { count: orderCount } = await supabase
-          .from('orders')
-          .select('*', { count: 'exact', head: true })
-          .eq('restaurant_id', restaurantId)
-          .gte('created_at', startOfMonth.toISOString());
+        // Fetch Plan info from /subscription_plans/{planId}
+        let plan: Plan = {
+          id: 'free',
+          code: 'free',
+          name: 'Free Start',
+          max_products: 50,
+          max_orders_per_month: 100
+        };
 
-        // Process Data
-        // TypeScript safe casting
-        const plan = subData?.plan as unknown as Plan;
-        const currentSub: Subscription | null = subData ? {
-          status: subData.status as any, // Cast specific string union if needed
-          trial_ends_at: subData.trial_ends_at,
-          plan: plan
-        } : null;
+        if (planId) {
+          const planDocRef = doc(db, 'subscription_plans', planId);
+          const planDocSnap = await getDoc(planDocRef);
+          if (planDocSnap.exists()) {
+            const planData = planDocSnap.data();
+            plan = {
+              id: planDocSnap.id,
+              code: planData.code || 'free',
+              name: planData.name || 'Free Start',
+              max_products: planData.maxProducts !== undefined ? planData.maxProducts : 50,
+              max_orders_per_month: planData.maxOrdersPerMonth !== undefined ? planData.maxOrdersPerMonth : 100
+            };
+          }
+        } else {
+          // If no subscription document exists yet, query the plan with code = 'free'
+          const planQuery = query(collection(db, 'subscription_plans'), where('code', '==', 'free'));
+          const planSnap = await getDocs(planQuery);
+          if (!planSnap.empty) {
+            const planDoc = planSnap.docs[0];
+            const planData = planDoc.data();
+            plan = {
+              id: planDoc.id,
+              code: 'free',
+              name: planData.name || 'Free Start',
+              max_products: planData.maxProducts !== undefined ? planData.maxProducts : 50,
+              max_orders_per_month: planData.maxOrdersPerMonth !== undefined ? planData.maxOrdersPerMonth : 100
+            };
+          }
+        }
 
+        // Create current subscription object
+        const currentSub: Subscription = {
+          status: subStatus,
+          trial_ends_at: trialEndsAt,
+          plan
+        };
         setSubscription(currentSub);
 
-        const productsLimit = plan?.max_products ?? 50; // Default fallback
-        const ordersLimit = plan?.max_orders_per_month ?? 100;
+        // 2. Get Usage (Products) under /restaurants/{restaurantId}/products
+        const productsColl = collection(db, 'restaurants', restaurantId, 'products');
+        const productsCountSnap = await getCountFromServer(productsColl);
+        const productCount = productsCountSnap.data().count || 0;
+
+        // 3. Get Usage (Orders this month) under /restaurants/{restaurantId}/orders
+        const startOfMonth = new Date();
+        startOfMonth.setDate(1);
+        startOfMonth.setHours(0, 0, 0, 0);
+
+        const ordersColl = collection(db, 'restaurants', restaurantId, 'orders');
+        const ordersQuery = query(ordersColl, where('createdAt', '>=', startOfMonth.toISOString()));
+        const ordersCountSnap = await getCountFromServer(ordersQuery);
+        const orderCount = ordersCountSnap.data().count || 0;
+
+        const productsLimit = plan.max_products ?? 50;
 
         setUsage({
-          productsCount: productCount || 0,
-          ordersCount: orderCount || 0,
-          productsLimit: plan?.max_products ?? null, // null means unlimited
-          ordersLimit: plan?.max_orders_per_month ?? null,
-          canAddProduct: (plan?.max_products === null) || ((productCount || 0) < productsLimit)
+          productsCount: productCount,
+          ordersCount: orderCount,
+          productsLimit: plan.max_products,
+          ordersLimit: plan.max_orders_per_month,
+          canAddProduct: (plan.max_products === null) || (productCount < productsLimit)
         });
 
       } catch (err) {

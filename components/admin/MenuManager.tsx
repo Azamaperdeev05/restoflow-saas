@@ -22,7 +22,8 @@ import {
 import { useMenu } from '../../hooks/useMenu';
 import { uploadProductImage } from '../../lib/storage';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabase';
+import { db } from '../../lib/firebase';
+import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 
 export const MenuManager: React.FC = () => {
   const { items, categories, loading, addItem, updateItem, deleteItem, refresh } = useMenu();
@@ -57,8 +58,12 @@ export const MenuManager: React.FC = () => {
   useEffect(() => {
     refresh();
     if (user) {
-      supabase.from('restaurants').select('id').eq('owner_id', user.id).single()
-        .then(({ data }) => { if (data) setRestaurantId(data.id); });
+      const q = query(collection(db, 'restaurants'), where('ownerId', '==', user.id), limit(1));
+      getDocs(q).then(snap => {
+        if (!snap.empty) {
+          setRestaurantId(snap.docs[0].id);
+        }
+      });
     }
   }, [user]);
 

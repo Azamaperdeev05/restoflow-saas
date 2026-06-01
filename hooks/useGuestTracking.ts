@@ -1,6 +1,8 @@
-// Guest tracking hook - saves device ID in localStorage and tracks orders
-import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '../lib/supabase';
+import { useState, useEffect } from 'react';
+import { db } from '../lib/firebase';
+import { 
+  collection, query, where, addDoc, deleteDoc, doc, limit, onSnapshot, orderBy 
+} from 'firebase/firestore';
 
 interface GuestOrder {
   id: string;
@@ -35,137 +37,91 @@ export function useGuestTracking(restaurantId: string | undefined, tableNumber: 
     setGuestId(storedGuestId);
   }, []);
 
-  // Fetch guest's orders
-  const fetchOrders = useCallback(async () => {
-    if (!guestId || !restaurantId) return;
-
-    try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('id, status, total, created_at, table_number')
-        .eq('restaurant_id', restaurantId)
-        .eq('guest_id', guestId)
-        .order('created_at', { ascending: false })
-        .limit(10);
-
-      if (!error && data) {
-        setOrders(data.map(o => ({
-          id: o.id,
-          status: o.status,
-          total: o.total,
-          createdAt: o.created_at,
-          tableNumber: o.table_number
-        })));
-      }
-    } catch (err) {
-      console.error('Error fetching guest orders:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [guestId, restaurantId]);
-
-  // Subscribe to order updates
+  // Subscribe to guest's orders (real-time)
   useEffect(() => {
     if (!guestId || !restaurantId) return;
 
-    fetchOrders();
+    setLoading(true);
 
-    // Real-time subscription for order updates
-    const channel = supabase
-      .channel(`guest-orders-${guestId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'orders',
-          filter: `guest_id=eq.${guestId}`
-        },
-        () => {
-          fetchOrders();
-        }
-      )
-      .subscribe();
+    const q = query(
+      collection(db, 'restaurants', restaurantId, 'orders'),
+      where('guestId', '==', guestId),
+      orderBy('createdAt', 'desc'),
+      limit(10)
+    );
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [guestId, restaurantId, fetchOrders]);
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const mappedOrders: GuestOrder[] = querySnapshot.docs.map(doc => {
+        const o = doc.data();
+        return {
+          id: doc.id,
+          status: o.status || 'pending',
+          total: Number(o.total || 0),
+          createdAt: o.createdAt || new Date().toISOString(),
+          tableNumber: o.tableNumber || ''
+        };
+      });
 
-  // Check for active waiter call
+      setOrders(mappedOrders);
+      setLoading(false);
+    }, (err) => {
+      console.error('Error fetching guest orders:', err);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [guestId, restaurantId]);
+
+  // Check and subscribe to active waiter call (real-time)
   useEffect(() => {
     if (!restaurantId || !tableNumber) return;
 
-    const checkWaiterCall = async () => {
-      const { data } = await supabase
-        .from('waiter_calls')
-        .select('id, status, created_at')
-        .eq('restaurant_id', restaurantId)
-        .eq('table_number', tableNumber)
-        .eq('status', 'pending')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
+    const q = query(
+      collection(db, 'restaurants', restaurantId, 'waiter_calls'),
+      where('tableNumber', '==', tableNumber),
+      where('status', '==', 'pending'),
+      orderBy('createdAt', 'desc'),
+      limit(1)
+    );
 
-      if (data) {
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      if (!querySnapshot.empty) {
+        const doc = querySnapshot.docs[0];
+        const data = doc.data();
         setActiveWaiterCall({
-          id: data.id,
-          status: data.status,
-          createdAt: data.created_at
+          id: doc.id,
+          status: data.status || 'pending',
+          createdAt: data.createdAt || new Date().toISOString()
         });
       } else {
         setActiveWaiterCall(null);
       }
-    };
+    }, (err) => {
+      console.error('Error fetching waiter call:', err);
+    });
 
-    checkWaiterCall();
-
-    // Subscribe to waiter call updates
-    const channel = supabase
-      .channel(`waiter-calls-${restaurantId}-${tableNumber}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'waiter_calls',
-          filter: `table_number=eq.${tableNumber}`
-        },
-        () => {
-          checkWaiterCall();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    return () => unsubscribe();
   }, [restaurantId, tableNumber]);
 
   // Call waiter
   const callWaiter = async () => {
-    if (!restaurantId || !tableNumber || activeWaiterCall) return;
+    if (!restaurantId || !tableNumber || activeWaiterCall) return false;
 
     try {
-      const { data, error } = await supabase
-        .from('waiter_calls')
-        .insert({
-          restaurant_id: restaurantId,
-          table_number: tableNumber,
-          guest_id: guestId,
-          status: 'pending'
-        })
-        .select()
-        .single();
+      const docRef = await addDoc(collection(db, 'restaurants', restaurantId, 'waiter_calls'), {
+        tableNumber,
+        guestId,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      });
 
-      if (!error && data) {
-        setActiveWaiterCall({
-          id: data.id,
-          status: 'pending',
-          createdAt: data.created_at
-        });
-        return true;
-      }
+      setActiveWaiterCall({
+        id: docRef.id,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      });
+      return true;
     } catch (err) {
       console.error('Error calling waiter:', err);
     }
@@ -174,14 +130,10 @@ export function useGuestTracking(restaurantId: string | undefined, tableNumber: 
 
   // Cancel waiter call
   const cancelWaiterCall = async () => {
-    if (!activeWaiterCall) return;
+    if (!activeWaiterCall || !restaurantId) return false;
 
     try {
-      await supabase
-        .from('waiter_calls')
-        .delete()
-        .eq('id', activeWaiterCall.id);
-      
+      await deleteDoc(doc(db, 'restaurants', restaurantId, 'waiter_calls', activeWaiterCall.id));
       setActiveWaiterCall(null);
       return true;
     } catch (err) {
@@ -203,7 +155,7 @@ export function useGuestTracking(restaurantId: string | undefined, tableNumber: 
     loading,
     callWaiter,
     cancelWaiterCall,
-    refreshOrders: fetchOrders
+    refreshOrders: () => {}
   };
 }
 

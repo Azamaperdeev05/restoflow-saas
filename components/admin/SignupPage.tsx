@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { supabase } from '../../lib/supabase';
+import { auth } from '../../lib/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { ChefHat, Mail, Lock, ArrowRight } from 'lucide-react';
@@ -34,17 +35,12 @@ export const SignupPage: React.FC<SignupPageProps> = ({ onSwitchToLogin, onSignu
     setLoading(true);
 
     try {
-      // 1. Create user in Supabase Auth
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email,
-        password,
-      });
+      // 1. Create user in Firebase Auth
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
 
-      if (authError) throw authError;
-
-      if (authData.user) {
+      if (userCredential.user) {
         // Success - trigger onboarding
-        onSignupSuccess(authData.user.id);
+        onSignupSuccess(userCredential.user.uid);
       }
     } catch (err: any) {
       console.error('Signup error:', err);

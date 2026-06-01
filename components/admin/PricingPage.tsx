@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Check, Zap, Crown, Building, BarChart3, MessageCircle } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { supabase } from '../../lib/supabase';
+import { db } from '../../lib/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 import { useSubscription } from '../../hooks/useSubscription';
 import { useRestaurant } from '../../hooks/useRestaurant'; // Assume this exists
 
@@ -88,18 +89,11 @@ export const PricingPage: React.FC = () => {
 
     try {
       // 1. Update DB to record intent
-      const { error } = await supabase
-        .from('subscriptions')
-        .update({
-          requested_plan_code: plan.code,
-          upgrade_requested_at: new Date().toISOString()
-        })
-        .eq('restaurant_id', restaurant.id);
-
-      if (error) {
-        console.error('Failed to log request:', error);
-        // Continue anyway to WhatsApp to not block user
-      }
+      await updateDoc(doc(db, 'subscriptions', restaurant.id), {
+        requested_plan_code: plan.code,
+        upgrade_requested_at: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      });
 
       // 2. Open WhatsApp
       const message = `Сәлеметсіз бе! Мен RESTOFLOW жүйесінде "${restaurant.name}" үшін "${plan.name}" тарифіне өткім келеді.\nRestaurant ID: ${restaurant.id}`;

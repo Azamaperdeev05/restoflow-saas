@@ -11,7 +11,8 @@ import { MenuItem, CartItem, ViewState } from './types';
 import { useAuth } from './contexts/AuthContext';
 import { useOrders } from './hooks/useOrders';
 import { useRestaurant } from './hooks/useRestaurant';
-import { supabase } from './lib/supabase';
+import { db } from './lib/firebase';
+import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { OnboardingProvider } from './hooks/useOnboarding';
 
 // Lazy load Admin components
@@ -133,7 +134,7 @@ const AdminRoute = ({ handleLogout, restaurantSlug, hasRestaurant, setHasRestaur
 };
 
 export default function App() {
-  const { user, loading: authLoading, signOut } = useAuth();
+  const { user, loading: authLoading, signOut, isPlaceholderKey } = useAuth();
   const toast = useToast();
 
   const [hasRestaurant, setHasRestaurant] = useState<boolean | null>(null);
@@ -149,14 +150,15 @@ export default function App() {
   useEffect(() => {
     const checkRestaurant = async () => {
       if (user) {
-        const { data } = await supabase
-          .from('restaurants')
-          .select('id, slug')
-          .eq('owner_id', user.id)
-          .single();
+        const q = query(collection(db, 'restaurants'), where('ownerId', '==', user.id), limit(1));
+        const snap = await getDocs(q);
         
-        setHasRestaurant(!!data);
-        if (data?.slug) setRestaurantSlug(data.slug);
+        const hasData = !snap.empty;
+        setHasRestaurant(hasData);
+        if (hasData) {
+          const data = snap.docs[0].data();
+          if (data.slug) setRestaurantSlug(data.slug);
+        }
       } else {
         setHasRestaurant(null);
         setRestaurantSlug(null);
@@ -208,6 +210,11 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      {isPlaceholderKey && (
+        <div className="fixed top-0 left-0 right-0 bg-gradient-to-r from-red-600 to-amber-600 text-white px-4 py-2.5 text-center text-sm font-semibold z-[9999] shadow-md flex items-center justify-center gap-2">
+          <span>⚠️ <b>Demo Mode:</b> Please configure your actual Firebase credentials in the <code>.env</code> file to connect your database.</span>
+        </div>
+      )}
       <Routes>
         {/* Public Landing / Login */}
         <Route path="/" element={user ? <Navigate to="/admin" replace /> : <Suspense fallback={<div className="h-screen flex items-center justify-center"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div></div>}><LoginPage /></Suspense>} />

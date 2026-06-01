@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/firebase';
+import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 import { getTodayStartKZ, getKZHour } from '../lib/timezone';
 
@@ -32,60 +33,39 @@ export function useDashboard() {
   const fetchStats = useCallback(async (silent: boolean = false) => {
     if (!user) return;
     
-    // Don't show loading on silent background refresh
     if (!silent) {
       setIsRefreshing(true);
     }
 
     try {
-      // Get restaurant ID (cache it)
+      // Get restaurant ID
       if (!restaurantIdRef.current) {
-        const { data: restaurant } = await supabase
-          .from('restaurants')
-          .select('id')
-          .eq('owner_id', user.id)
-          .single();
-
-        if (!restaurant) {
+        const q = query(collection(db, 'restaurants'), where('ownerId', '==', user.id), limit(1));
+        const snap = await getDocs(q);
+        if (snap.empty) {
           setIsInitialLoad(false);
           return;
         }
-        restaurantIdRef.current = restaurant.id;
+        restaurantIdRef.current = snap.docs[0].id;
       }
 
       const restaurantId = restaurantIdRef.current;
       const todayStartUTC = getTodayStartKZ();
       const todayISO = todayStartUTC.toISOString();
 
-      // Fetch all stats in parallel
-      const [revenueResult, activeResult, guestsResult, ordersTodayResult] = await Promise.all([
-        supabase
-          .from('orders')
-          .select('total')
-          .eq('restaurant_id', restaurantId)
-          .gte('created_at', todayISO),
-        supabase
-          .from('orders')
-          .select('*', { count: 'exact', head: true })
-          .eq('restaurant_id', restaurantId)
-          .in('status', ['pending', 'preparing']),
-        supabase
-          .from('orders')
-          .select('*', { count: 'exact', head: true })
-          .eq('restaurant_id', restaurantId)
-          .gte('created_at', todayISO),
-        supabase
-          .from('orders')
-          .select('total, created_at')
-          .eq('restaurant_id', restaurantId)
-          .gte('created_at', todayISO)
-          .order('created_at')
-      ]);
+      // Fetch categories for mapping and label
+      const categoriesSnap = await getDocs(collection(db, 'restaurants', restaurantId, 'categories'));
+      const categoryMap: Record<string, { name: string; count: number }> = {};
+      categoriesSnap.docs.forEach(doc => {
+        categoryMap[doc.id] = { name: doc.data().name || '', count: 0 };
+      });
 
-      const totalRevenue = revenueResult.data?.reduce((sum, order) => sum + Number(order.total), 0) || 0;
-      const activeOrders = activeResult.count || 0;
-      const totalGuests = guestsResult.count || 0;
-      const ordersToday = ordersTodayResult.data;
+      // Fetch all orders
+      const ordersSnap = await getDocs(collection(db, 'restaurants', restaurantId, 'orders'));
+      
+      let totalRevenue = 0;
+      let activeOrders = 0;
+      let totalGuests = 0;
 
       // Group by Kazakhstan local hour
       const hourlyMap: Record<string, number> = {};
@@ -93,12 +73,37 @@ export function useDashboard() {
         hourlyMap[`${h}:00`] = 0;
       }
 
-      ordersToday?.forEach(order => {
-        const kzHour = getKZHour(order.created_at);
-        const key = `${kzHour}:00`;
-        if (hourlyMap[key] !== undefined) {
-          hourlyMap[key] += Number(order.total);
+      ordersSnap.docs.forEach(doc => {
+        const o = doc.data();
+        const createdAt = o.createdAt || '';
+        const isToday = createdAt >= todayISO;
+        const total = Number(o.total || 0);
+
+        if (isToday) {
+          totalRevenue += total;
+          totalGuests += 1;
+
+          // Group by Kazakhstan hour
+          const kzHour = getKZHour(createdAt);
+          const hourKey = `${kzHour}:00`;
+          if (hourlyMap[hourKey] !== undefined) {
+            hourlyMap[hourKey] += total;
+          }
         }
+
+        // Active orders count
+        if (o.status === 'pending' || o.status === 'preparing') {
+          activeOrders += 1;
+        }
+
+        // Aggregate category counts from nested items
+        const items = o.items || [];
+        items.forEach((item: any) => {
+          const catId = item.categoryId;
+          if (catId && categoryMap[catId]) {
+            categoryMap[catId].count += Number(item.quantity || 0);
+          }
+        });
       });
 
       const salesByHour = Object.entries(hourlyMap).map(([name, sales]) => ({
@@ -106,48 +111,11 @@ export function useDashboard() {
         sales
       }));
 
-      // Category Breakdown
-      const { data: restaurantOrders } = await supabase
-        .from('orders')
-        .select('id')
-        .eq('restaurant_id', restaurantId);
-
-      const orderIds = restaurantOrders?.map(o => o.id) || [];
-
-      const { data: itemsData } = await supabase
-        .from('order_items')
-        .select(`
-          quantity,
-          product_id,
-          products (
-            category_id
-          )
-        `)
-        .in('order_id', orderIds.length > 0 ? orderIds : ['00000000-0000-0000-0000-000000000000']);
-
-      const { data: categoriesData } = await supabase
-        .from('categories')
-        .select('id, name')
-        .eq('restaurant_id', restaurantId);
-
-      const categoryMap: Record<string, { name: string; count: number }> = {};
-      categoriesData?.forEach(cat => {
-        categoryMap[cat.id] = { name: cat.name, count: 0 };
-      });
-
-      itemsData?.forEach((item: any) => {
-        const catId = item.products?.category_id;
-        if (catId && categoryMap[catId]) {
-          categoryMap[catId].count += item.quantity;
-        }
-      });
-
       const categoryBreakdown = Object.values(categoryMap)
         .map(cat => ({ name: cat.name, value: cat.count }))
         .filter(cat => cat.value > 0)
         .sort((a, b) => b.value - a.value);
 
-      // Create new stats object
       const newStats: DashboardStats = {
         totalRevenue,
         activeOrders,
@@ -159,7 +127,6 @@ export function useDashboard() {
         lastUpdated: new Date()
       };
 
-      // Only update if data changed (compare JSON)
       const newDataHash = JSON.stringify({
         totalRevenue: newStats.totalRevenue,
         activeOrders: newStats.activeOrders,
@@ -173,7 +140,6 @@ export function useDashboard() {
 
     } catch (err) {
       console.error('Error fetching dashboard stats:', err);
-      // On error, keep showing existing data - don't break UI
     } finally {
       setIsInitialLoad(false);
       setIsRefreshing(false);
@@ -183,13 +149,10 @@ export function useDashboard() {
   useEffect(() => {
     if (!user) return;
 
-    // Initial fetch
     fetchStats(false);
 
-    // Background refresh every 30 seconds (silent)
     const interval = setInterval(() => fetchStats(true), 30000);
 
-    // Refetch on window focus
     const handleFocus = () => {
       fetchStats(true);
     };

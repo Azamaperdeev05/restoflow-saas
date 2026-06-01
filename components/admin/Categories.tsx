@@ -13,7 +13,8 @@ import {
   Check,
   X
 } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { db } from '../../lib/firebase';
+import { collection, query, where, getDocs, limit, addDoc, updateDoc, doc, deleteDoc } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
 import { Category } from '../../types';
 
@@ -59,15 +60,13 @@ export const Categories: React.FC = () => {
       setLoading(true);
       try {
         // Get restaurant
-        const { data: restaurant } = await supabase
-          .from('restaurants')
-          .select('id')
-          .eq('owner_id', user.id)
-          .single();
+        const q = query(collection(db, 'restaurants'), where('ownerId', '==', user.id), limit(1));
+        const snap = await getDocs(q);
 
-        if (restaurant) {
-          setRestaurantId(restaurant.id);
-          await refreshCategories(restaurant.id);
+        if (!snap.empty) {
+          const restaurantId = snap.docs[0].id;
+          setRestaurantId(restaurantId);
+          await refreshCategories(restaurantId);
         }
       } catch (err) {
         console.error('Error fetching categories:', err);
@@ -84,27 +83,26 @@ export const Categories: React.FC = () => {
     if (!restaurantIdToUse) return;
 
     // Fetch categories
-    const { data: cats } = await supabase
-      .from('categories')
-      .select('*')
-      .eq('restaurant_id', restaurantIdToUse)
-      .order('name');
+    const catsSnap = await getDocs(collection(db, 'restaurants', restaurantIdToUse, 'categories'));
+    const cats = catsSnap.docs.map(doc => ({
+      id: doc.id,
+      name: doc.data().name || ''
+    }));
+    cats.sort((a, b) => a.name.localeCompare(b.name));
 
     // Fetch product counts
-    const { data: products } = await supabase
-      .from('products')
-      .select('category_id')
-      .eq('restaurant_id', restaurantIdToUse);
+    const productsSnap = await getDocs(collection(db, 'restaurants', restaurantIdToUse, 'products'));
 
     // Count products per category
     const countMap: Record<string, number> = {};
-    products?.forEach(p => {
-      if (p.category_id) {
-        countMap[p.category_id] = (countMap[p.category_id] || 0) + 1;
+    productsSnap.docs.forEach(doc => {
+      const p = doc.data();
+      if (p.categoryId) {
+        countMap[p.categoryId] = (countMap[p.categoryId] || 0) + 1;
       }
     });
 
-    const categoriesWithCount: CategoryWithCount[] = (cats || []).map(cat => ({
+    const categoriesWithCount: CategoryWithCount[] = cats.map(cat => ({
       ...cat,
       productCount: countMap[cat.id] || 0
     }));
@@ -118,11 +116,11 @@ export const Categories: React.FC = () => {
 
     setSavingNew(true);
     try {
-      const { error } = await supabase
-        .from('categories')
-        .insert([{ name: name.trim(), restaurant_id: restaurantId }]);
-
-      if (error) throw error;
+      await addDoc(collection(db, 'restaurants', restaurantId, 'categories'), {
+        name: name.trim(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      });
 
       await refreshCategories();
       setNewCategoryName('');
@@ -155,16 +153,14 @@ export const Categories: React.FC = () => {
 
   // Save edit
   const saveEdit = async () => {
-    if (!editingName.trim() || !editingId) return;
+    if (!editingName.trim() || !editingId || !restaurantId) return;
 
     setSavingEdit(true);
     try {
-      const { error } = await supabase
-        .from('categories')
-        .update({ name: editingName.trim() })
-        .eq('id', editingId);
-
-      if (error) throw error;
+      await updateDoc(doc(db, 'restaurants', restaurantId, 'categories', editingId), {
+        name: editingName.trim(),
+        updatedAt: new Date().toISOString()
+      });
 
       await refreshCategories();
       setEditingId(null);
@@ -180,15 +176,10 @@ export const Categories: React.FC = () => {
 
   // Delete category
   const handleDelete = async () => {
-    if (!deleteConfirm) return;
+    if (!deleteConfirm || !restaurantId) return;
 
     try {
-      const { error } = await supabase
-        .from('categories')
-        .delete()
-        .eq('id', deleteConfirm.id);
-
-      if (error) throw error;
+      await deleteDoc(doc(db, 'restaurants', restaurantId, 'categories', deleteConfirm.id));
       
       await refreshCategories();
       setDeleteConfirm(null);

@@ -4,7 +4,8 @@ import { Input } from '../ui/Input';
 import { useToast } from '../ui/Toast';
 import { ButtonSpinner } from '../ui/EmptyState';
 import { Store, Upload, Phone, Percent, Save, Image as ImageIcon } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { db } from '../../lib/firebase';
+import { collection, query, where, getDocs, limit, updateDoc, doc } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
 import { uploadProductImage } from '../../lib/storage';
 
@@ -42,22 +43,19 @@ export const Settings: React.FC = () => {
       
       setLoading(true);
       try {
-        const { data, error } = await supabase
-          .from('restaurants')
-          .select('id, name, slug, logo_url, phone, service_fee')
-          .eq('owner_id', user.id)
-          .single();
+        const q = query(collection(db, 'restaurants'), where('ownerId', '==', user.id), limit(1));
+        const snap = await getDocs(q);
 
-        if (error) throw error;
-        
-        if (data) {
+        if (!snap.empty) {
+          const docRef = snap.docs[0];
+          const data = docRef.data();
           setSettings({
-            id: data.id,
+            id: docRef.id,
             name: data.name || '',
             slug: data.slug || '',
-            logoUrl: data.logo_url || null,
+            logoUrl: data.logoUrl || null,
             phone: data.phone || null,
-            service_fee: data.service_fee ?? 10
+            service_fee: data.serviceFee ?? 10
           });
         }
       } catch (err) {
@@ -101,17 +99,13 @@ export const Settings: React.FC = () => {
 
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('restaurants')
-        .update({
-          name: settings.name.trim(),
-          logo_url: settings.logoUrl,
-          phone: settings.phone?.trim() || null,
-          service_fee: settings.service_fee
-        })
-        .eq('id', settings.id);
-
-      if (error) throw error;
+      await updateDoc(doc(db, 'restaurants', settings.id), {
+        name: settings.name.trim(),
+        logoUrl: settings.logoUrl,
+        phone: settings.phone?.trim() || null,
+        serviceFee: settings.service_fee,
+        updatedAt: new Date().toISOString()
+      });
       
       toast.success('Баптаулар сақталды');
     } catch (err) {

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { supabase } from '../../lib/supabase';
+import { db } from '../../lib/firebase';
+import { collection, query, where, getDocs, doc, getDoc, updateDoc, limit, orderBy } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../ui/Button';
 import { Check, X, ShieldAlert } from 'lucide-react';
@@ -9,7 +10,7 @@ import { useToast } from '../ui/Toast';
 const ADMIN_EMAILS = ['azamaperdeev05@gmail.com', 'admin@restoflow.com'];
 
 interface UpgradeRequest {
-  id: string; // subscription id
+  id: string; // subscription id / restaurant id
   restaurant: {
     name: string;
     slug: string;
@@ -32,35 +33,56 @@ export const UpgradeRequests: React.FC = () => {
   const fetchRequests = async () => {
     try {
       setLoading(true);
-      // Note: This query requires an RLS policy allowing the admin to Select ALL subscriptions
-      const { data, error } = await supabase
-        .from('subscriptions')
-        .select(`
-          id,
-          requested_plan_code,
-          upgrade_requested_at,
-          restaurant:restaurant_id (name, slug),
-          plan:plan_id (name)
-        `)
-        .not('requested_plan_code', 'is', null)
-        .is('approved_at', null)
-        .order('upgrade_requested_at', { ascending: false });
-
-      if (error) throw error;
       
-      // Transform data safely
-      const formatted = (data || []).map(d => ({
-        id: d.id,
-        restaurant: d.restaurant as any,
-        plan: d.plan as any,
-        requested_plan_code: d.requested_plan_code,
-        upgrade_requested_at: d.upgrade_requested_at
+      const q = query(
+        collection(db, 'subscriptions'),
+        orderBy('upgradeRequestedAt', 'desc')
+      );
+      const subSnap = await getDocs(q);
+
+      const pendingDocs = subSnap.docs.filter(doc => {
+        const data = doc.data();
+        return data.requestedPlanCode && !data.approvedAt;
+      });
+
+      const formatted = await Promise.all(pendingDocs.map(async (docSnap) => {
+        const subData = docSnap.data();
+        const restaurantId = docSnap.id;
+        const planId = subData.planId;
+
+        // Fetch Restaurant details
+        const restDocRef = doc(db, 'restaurants', restaurantId);
+        const restSnap = await getDoc(restDocRef);
+        const restData = restSnap.exists() ? restSnap.data() : { name: 'Unknown Restaurant', slug: '' };
+
+        // Fetch current Plan details
+        let planName = 'Free Start';
+        if (planId) {
+          const planDocRef = doc(db, 'subscription_plans', planId);
+          const planSnap = await getDoc(planDocRef);
+          if (planSnap.exists()) {
+            planName = planSnap.data().name || 'Free Start';
+          }
+        }
+
+        return {
+          id: docSnap.id,
+          restaurant: {
+            name: restData.name || 'Unknown Restaurant',
+            slug: restData.slug || ''
+          },
+          plan: {
+            name: planName
+          },
+          requested_plan_code: subData.requestedPlanCode,
+          upgrade_requested_at: subData.upgradeRequestedAt
+        };
       }));
 
       setRequests(formatted);
     } catch (err: any) {
       console.error('Fetch error:', err);
-      // showToast('Failed to fetch requests', 'error');
+      showToast('Failed to fetch requests', 'error');
     } finally {
       setLoading(false);
     }
@@ -72,28 +94,21 @@ export const UpgradeRequests: React.FC = () => {
 
   const handleApprove = async (subId: string, requestedCode: string) => {
     try {
-      // 1. Get Plan ID for the requested code
-      const { data: planData, error: planError } = await supabase
-        .from('subscription_plans')
-        .select('id')
-        .eq('code', requestedCode)
-        .single();
-        
-      if (planError) throw planError;
+      // 1. Query Plan ID for the requested code
+      const planQuery = query(collection(db, 'subscription_plans'), where('code', '==', requestedCode), limit(1));
+      const planSnap = await getDocs(planQuery);
+      if (planSnap.empty) throw new Error("Plan not found");
+      const planId = planSnap.docs[0].id;
 
-      // 2. Update Subscription
-      const { error: updateError } = await supabase
-        .from('subscriptions')
-        .update({
-          plan_id: planData.id,
-          requested_plan_code: null,
-          approved_at: new Date().toISOString(),
-          approved_by: user!.id,
-          status: 'active'
-        })
-        .eq('id', subId);
-
-      if (updateError) throw updateError;
+      // 2. Update Subscription document (subId is restaurantId)
+      await updateDoc(doc(db, 'subscriptions', subId), {
+        planId: planId,
+        requestedPlanCode: null,
+        approvedAt: new Date().toISOString(),
+        approvedBy: user!.id,
+        status: 'active',
+        updatedAt: new Date().toISOString()
+      });
 
       showToast('Upgrade approved successfully!', 'success');
       setRequests(current => current.filter(r => r.id !== subId));

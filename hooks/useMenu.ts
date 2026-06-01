@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/firebase';
+import { 
+  collection, query, where, getDocs, doc, addDoc, updateDoc, deleteDoc, limit 
+} from 'firebase/firestore';
 import { MenuItem, Category } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -17,19 +20,28 @@ export function useMenu(slug?: string) {
       
       // If slug is provided, fetch by slug (public menu)
       if (slug) {
-        const { data } = await supabase.from('restaurants').select('id').eq('slug', slug).single();
-        rId = data?.id;
+        const q = query(collection(db, 'restaurants'), where('slug', '==', slug), limit(1));
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          rId = snap.docs[0].id;
+        }
       }
       // If admin user, get own restaurant
       else if (user) {
-        const { data } = await supabase.from('restaurants').select('id').eq('owner_id', user.id).single();
-        rId = data?.id;
+        const q = query(collection(db, 'restaurants'), where('ownerId', '==', user.id), limit(1));
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          rId = snap.docs[0].id;
+        }
       } 
       
       // Fallback if no slug and no user
       if (!rId && !slug) {
-        const { data } = await supabase.from('restaurants').select('id').limit(1).single();
-        rId = data?.id;
+        const q = query(collection(db, 'restaurants'), limit(1));
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          rId = snap.docs[0].id;
+        }
       }
 
       restaurantIdRef.current = rId;
@@ -47,35 +59,36 @@ export function useMenu(slug?: string) {
     try {
       setError(null);
 
-      // Fetch Categories and Products IN PARALLEL for faster load
+      // Fetch Categories and Products in parallel
       const [catResult, itemResult] = await Promise.all([
-        supabase
-          .from('categories')
-          .select('*')
-          .eq('restaurant_id', activeRestId)
-          .order('name'),
-        supabase
-          .from('products')
-          .select('*')
-          .eq('restaurant_id', activeRestId)
-          .order('name')
+        getDocs(collection(db, 'restaurants', activeRestId, 'categories')),
+        getDocs(collection(db, 'restaurants', activeRestId, 'products'))
       ]);
 
-      if (catResult.error) throw catResult.error;
-      if (itemResult.error) throw itemResult.error;
-
-      setCategories(catResult.data || []);
-
-      const mappedItems: MenuItem[] = (itemResult.data || []).map((i: any) => ({
-        id: i.id,
-        name: i.name,
-        description: i.description || '',
-        price: Number(i.price),
-        imageUrl: i.image_url,
-        categoryId: i.category_id,
-        isAvailable: i.is_available,
+      const mappedCategories: Category[] = catResult.docs.map(doc => ({
+        id: doc.id,
+        name: doc.data().name || ''
       }));
 
+      // Sort categories alphabetically
+      mappedCategories.sort((a, b) => a.name.localeCompare(b.name));
+      setCategories(mappedCategories);
+
+      const mappedItems: MenuItem[] = itemResult.docs.map(doc => {
+        const d = doc.data();
+        return {
+          id: doc.id,
+          name: d.name || '',
+          description: d.description || '',
+          price: Number(d.price || 0),
+          imageUrl: d.imageUrl || '',
+          categoryId: d.categoryId || '',
+          isAvailable: d.isAvailable !== false,
+        };
+      });
+
+      // Sort products alphabetically
+      mappedItems.sort((a, b) => a.name.localeCompare(b.name));
       setItems(mappedItems);
     } catch (err: any) {
       console.error('Error fetching menu:', err);
@@ -96,51 +109,56 @@ export function useMenu(slug?: string) {
   // Admin Actions (these automatically refresh UI after completion)
   const addCategory = async (name: string) => {
     if (!restaurantIdRef.current) return;
-    const { error } = await supabase.from('categories').insert([{ name, restaurant_id: restaurantIdRef.current }]);
-    if (error) throw error;
+    await addDoc(collection(db, 'restaurants', restaurantIdRef.current, 'categories'), {
+      name: name.trim(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    });
     await fetchMenu();
   };
 
   const addItem = async (item: Omit<MenuItem, 'id'>) => {
     if (!restaurantIdRef.current) return;
     const dbItem = {
-      restaurant_id: restaurantIdRef.current,
       name: item.name,
       description: item.description,
-      price: item.price,
-      image_url: item.imageUrl,
-      category_id: item.categoryId,
-      is_available: item.isAvailable,
+      price: Number(item.price),
+      imageUrl: item.imageUrl,
+      categoryId: item.categoryId,
+      isAvailable: item.isAvailable,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
     };
 
-    const { error } = await supabase.from('products').insert([dbItem]);
-    if (error) throw error;
+    await addDoc(collection(db, 'restaurants', restaurantIdRef.current, 'products'), dbItem);
     await fetchMenu();
   };
 
   const updateItem = async (id: string, updates: Partial<MenuItem>) => {
-    const dbUpdates: any = {};
+    if (!restaurantIdRef.current) return;
+    const dbUpdates: any = {
+      updatedAt: new Date().toISOString()
+    };
     if (updates.name !== undefined) dbUpdates.name = updates.name;
     if (updates.description !== undefined) dbUpdates.description = updates.description;
-    if (updates.price !== undefined) dbUpdates.price = updates.price;
-    if (updates.imageUrl !== undefined) dbUpdates.image_url = updates.imageUrl;
-    if (updates.categoryId !== undefined) dbUpdates.category_id = updates.categoryId;
-    if (updates.isAvailable !== undefined) dbUpdates.is_available = updates.isAvailable;
+    if (updates.price !== undefined) dbUpdates.price = Number(updates.price);
+    if (updates.imageUrl !== undefined) dbUpdates.imageUrl = updates.imageUrl;
+    if (updates.categoryId !== undefined) dbUpdates.categoryId = updates.categoryId;
+    if (updates.isAvailable !== undefined) dbUpdates.isAvailable = updates.isAvailable;
 
-    const { error } = await supabase.from('products').update(dbUpdates).eq('id', id);
-    if (error) throw error;
+    await updateDoc(doc(db, 'restaurants', restaurantIdRef.current, 'products', id), dbUpdates);
     
-    // Optimistic UI update - update local state immediately
+    // Optimistic UI update
     setItems(prev => prev.map(item => 
       item.id === id ? { ...item, ...updates } : item
     ));
   };
 
   const deleteItem = async (id: string) => {
-    const { error } = await supabase.from('products').delete().eq('id', id);
-    if (error) throw error;
+    if (!restaurantIdRef.current) return;
+    await deleteDoc(doc(db, 'restaurants', restaurantIdRef.current, 'products', id));
     
-    // Optimistic UI update - remove from local state immediately
+    // Optimistic UI update
     setItems(prev => prev.filter(item => item.id !== id));
   };
 

@@ -1,4 +1,5 @@
-import { supabase } from './supabase';
+import { db, auth } from './firebase';
+import { collection, addDoc } from 'firebase/firestore';
 
 export type LogSeverity = 'info' | 'warning' | 'error' | 'critical';
 
@@ -14,7 +15,7 @@ const IS_DEV = import.meta.env.DEV;
 /**
  * Lightweight Logger for RestoFlow SaaS
  * - In Dev: Logs to console
- * - In Prod: Logs to Supabase 'activity_logs' + Console error for criticals
+ * - In Prod: Logs to Firestore 'activity_logs' + Console error for criticals
  */
 export const logger = {
   
@@ -34,20 +35,19 @@ export const logger = {
     }
 
     // 2. Persist to Database (Production & Dev)
-    // We try/catch to ensure logging never breaks the app
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const currentUser = auth.currentUser;
 
-      await supabase.from('activity_logs').insert({
+      await addDoc(collection(db, 'activity_logs'), {
         action,
-        restaurant_id: restaurantId || null,
-        user_id: user?.id || null, // Capture actor if authenticated
+        restaurantId: restaurantId || null,
+        userId: currentUser?.uid || null, // Capture actor if authenticated
         details: details || {},
-        severity
+        severity,
+        createdAt: new Date().toISOString()
       });
     } catch (e) {
-      // If logging fails, fallback to console so we don't lose it entirely
-      console.warn('Failed to push log to Supabase:', e);
+      console.warn('Failed to push log to Firestore:', e);
     }
   },
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase } from '../../lib/supabase';
+import { auth } from '../../lib/firebase';
+import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { SEO } from '../ui/SEO';
 import { 
   Check, QrCode, ShoppingCart, Bell, BarChart3, 
@@ -89,14 +90,9 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${window.location.origin}/admin`,
-          queryParams: { prompt: 'select_account' }
-        }
-      });
-      if (error) throw error;
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await signInWithPopup(auth, provider);
     } catch (err: any) {
       setError(err.message || 'Қате пайда болды');
       setLoading(false);

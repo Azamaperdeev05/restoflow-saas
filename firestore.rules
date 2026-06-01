@@ -1,0 +1,76 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if request is from a platform admin
+    function isAdmin() {
+      return request.auth != null && 
+        (request.auth.token.email == 'azamaperdeev05@gmail.com' || 
+         request.auth.token.email == 'admin@restoflow.com');
+    }
+
+    // Helper to check if user owns a specific restaurant
+    function ownsRestaurant(restaurantId) {
+      return request.auth != null && 
+        get(/databases/$(database)/documents/restaurants/$(restaurantId)).data.ownerId == request.auth.uid;
+    }
+
+    // Restaurants
+    match /restaurants/{restaurantId} {
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if isAdmin() || (request.auth != null && resource.data.ownerId == request.auth.uid);
+
+      // Categories subcollection
+      match /categories/{categoryId} {
+        allow read: if true;
+        allow write: if isAdmin() || ownsRestaurant(restaurantId);
+      }
+
+      // Products subcollection
+      match /products/{productId} {
+        allow read: if true;
+        allow write: if isAdmin() || ownsRestaurant(restaurantId);
+      }
+
+      // Orders subcollection
+      match /orders/{orderId} {
+        allow read: if true; // Let guests view order status and let admins view all orders
+        allow write: if true; // Let guests create orders and let owner update them
+      }
+
+      // Waiter calls subcollection
+      match /waiter_calls/{callId} {
+        allow read, write: if true; // Let anyone read or trigger waiter calls
+      }
+    }
+
+    // Subscriptions
+    match /subscriptions/{restaurantId} {
+      allow read: if isAdmin() || ownsRestaurant(restaurantId);
+      allow create: if request.auth != null; // Let user create their free tier subscription
+      allow update: if isAdmin() || ownsRestaurant(restaurantId);
+      allow delete: if isAdmin();
+    }
+
+    // Subscription Plans
+    match /subscription_plans/{planId} {
+      allow read: if true;
+      allow create: if true; // Safe self-healing seeder for empty database
+      allow update, delete: if isAdmin();
+    }
+
+    // Activity Logs
+    match /activity_logs/{logId} {
+      allow read: if isAdmin() || (request.auth != null && resource.data.userId == request.auth.uid);
+      allow create: if true; // Allow anonymous logs for ordering, etc.
+      allow update, delete: if isAdmin();
+    }
+
+    // Alert History
+    match /alert_history/{alertId} {
+      allow read, write: if true;
+    }
+  }
+}

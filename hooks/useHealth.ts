@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/firebase';
+import { collection, query, where, getCountFromServer, limit, getDocs } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 
 export interface HealthStats {
@@ -34,6 +35,16 @@ export function useHealth() {
     else setIsRefreshing(true);
 
     try {
+      // Find user's restaurant first
+      const restQuery = query(collection(db, 'restaurants'), where('ownerId', '==', user.id), limit(1));
+      const restSnap = await getDocs(restQuery);
+      if (restSnap.empty) {
+        setLoading(false);
+        setIsRefreshing(false);
+        return;
+      }
+      const restaurantId = restSnap.docs[0].id;
+
       const now = new Date();
       const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
       const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString();
@@ -41,37 +52,49 @@ export function useHealth() {
       const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const fortyEightHoursAgo = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
 
+      const ordersColl = collection(db, 'restaurants', restaurantId, 'orders');
+
       // 1. Orders Last Hour & Trend
-      const { count: ordersCurr } = await supabase.from('orders')
-        .select('*', { count: 'exact', head: true })
-        .gt('created_at', oneHourAgo);
-      
-      const { count: ordersPrev } = await supabase.from('orders')
-        .select('*', { count: 'exact', head: true })
-        .gt('created_at', twoHoursAgo)
-        .lt('created_at', oneHourAgo);
+      const qOrdersCurr = query(ordersColl, where('createdAt', '>', oneHourAgo));
+      const snapOrdersCurr = await getCountFromServer(qOrdersCurr);
+      const ordersCurr = snapOrdersCurr.data().count || 0;
+
+      const qOrdersPrev = query(ordersColl, where('createdAt', '>', twoHoursAgo), where('createdAt', '<=', oneHourAgo));
+      const snapOrdersPrev = await getCountFromServer(qOrdersPrev);
+      const ordersPrev = snapOrdersPrev.data().count || 0;
 
       // 2. Active Orders
-      const { count: active } = await supabase.from('orders')
-        .select('*', { count: 'exact', head: true })
-        .in('status', ['pending', 'preparing']);
+      const qActive = query(ordersColl, where('status', 'in', ['pending', 'preparing']));
+      const snapActive = await getCountFromServer(qActive);
+      const active = snapActive.data().count || 0;
 
       // 3. Alerts Today
-      const { count: alerts } = await supabase.from('alert_history')
-        .select('*', { count: 'exact', head: true })
-        .gt('sent_at', startOfToday);
+      const alertsColl = collection(db, 'alert_history');
+      const qAlerts = query(alertsColl, where('sentAt', '>', startOfToday));
+      const snapAlerts = await getCountFromServer(qAlerts);
+      const alerts = snapAlerts.data().count || 0;
 
-      // 4. Errors 24h & Trend
-      const { count: errorsCurr } = await supabase.from('activity_logs')
-        .select('*', { count: 'exact', head: true })
-        .eq('severity', 'error')
-        .gt('created_at', twentyFourHoursAgo);
+      // 4. Errors 24h & Trend inside /activity_logs
+      const logsColl = collection(db, 'activity_logs');
+      
+      const qErrorsCurr = query(
+        logsColl, 
+        where('restaurantId', '==', restaurantId), 
+        where('severity', '==', 'error'), 
+        where('createdAt', '>', twentyFourHoursAgo)
+      );
+      const snapErrorsCurr = await getCountFromServer(qErrorsCurr);
+      const errorsCurr = snapErrorsCurr.data().count || 0;
 
-      const { count: errorsPrev } = await supabase.from('activity_logs')
-        .select('*', { count: 'exact', head: true })
-        .eq('severity', 'error')
-        .gt('created_at', fortyEightHoursAgo)
-        .lt('created_at', twentyFourHoursAgo);
+      const qErrorsPrev = query(
+        logsColl, 
+        where('restaurantId', '==', restaurantId), 
+        where('severity', '==', 'error'), 
+        where('createdAt', '>', fortyEightHoursAgo), 
+        where('createdAt', '<=', twentyFourHoursAgo)
+      );
+      const snapErrorsPrev = await getCountFromServer(qErrorsPrev);
+      const errorsPrev = snapErrorsPrev.data().count || 0;
 
       // Calculate Status
       let status: HealthStats['systemStatus'] = 'healthy';
@@ -79,12 +102,12 @@ export function useHealth() {
       if ((alerts || 0) > 5) status = 'critical';
 
       setStats({
-        ordersLastHour: ordersCurr || 0,
-        ordersTrend: (ordersCurr || 0) >= (ordersPrev || 0) ? 'up' : 'down',
-        activeOrders: active || 0,
-        alertsToday: alerts || 0,
-        errorsLast24h: errorsCurr || 0,
-        errorsTrend: (errorsCurr || 0) <= (errorsPrev || 0) ? 'down' : 'up', // Less errors is better
+        ordersLastHour: ordersCurr,
+        ordersTrend: ordersCurr >= ordersPrev ? 'up' : 'down',
+        activeOrders: active,
+        alertsToday: alerts,
+        errorsLast24h: errorsCurr,
+        errorsTrend: errorsCurr <= ordersPrev ? 'down' : 'up',
         systemStatus: status
       });
 
