@@ -1,3 +1,4 @@
+// Force Vercel cache bust and rebuild to apply updated environment variables
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
